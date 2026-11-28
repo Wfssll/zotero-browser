@@ -19,6 +19,10 @@ Zotero Browser 没有自建数据收集服务器，没有分析统计或广告 S
   `zotero-browser-backgrounds`。删除导入背景仅删除副本，不删除原文件。
 - **复制 PDF**：把当前本地 PDF 的文件对象写入系统剪贴板，不自动发送文件；
   用户在其他应用粘贴后，接收应用按其政策处理文件。
+- **Google Drive 同步**：仅在手动启用后，将「我的文库」的存储型附件 ZIP、Zotero
+  账号数字 ID、附件键、校验值和修改时间发送给 Google Drive API，写入应用数据空间。
+  OAuth 凭据和刷新令牌存放在本机 Zotero/Gecko 登录管理器，断开连接可清除本机授权。
+  条目、笔记和标签随 Zotero 账号同步。
 - **偏好与记录**：主页入口、书签、皮肤等存放在 Zotero 本地偏好；Cite 与生词笔记
   存放在用户资料库。卸载插件不会删除已保存笔记或用户导入的背景副本。
 
@@ -32,3 +36,5 @@ Translation follows the separately installed translation plugin's providers.
 Local settings, imported image copies and Zotero notes stay in local storage,
 subject to your own Zotero sync configuration. Clipboard sharing requires your
 paste action. Uninstalling preserves saved notes and imported image copies.
+
+Optional Google Drive sync sends stored My Library attachments and file sync metadata to Google’s application data space after explicit activation. OAuth credentials are stored in the local Gecko login manager.

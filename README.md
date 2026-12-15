@@ -9,18 +9,21 @@ source-specific bilingual vocabulary notes, and one-click local PDF copying.
 [使用说明](docs/USAGE.md) · [问题反馈](https://github.com/Wfssll/zotero-browser/issues) ·
 [隐私说明](PRIVACY.md)
 
-> **当前公开预发布版：0.0.3。** 安装范围为 **Zotero 9.0–10.0.x**，包含 Zotero 10.0.6。
+> **当前预发布版：0.0.17。** 安装范围为 **Zotero 9.0–10.0.x**，包含 Zotero 10.0.6。
 > 已在本机 macOS + Zotero 10.0.6 安装并打开主窗口浏览器；独立阅读窗口的浏览器和 Windows/Linux 尚待完整验证。
 > 界面目前主要为中文。它是独立社区插件，与 Zotero 和 NASA ADS 无官方隶属关系。
 
-![主页与背景图库预览](docs/skin-gallery-preview.png)
+<p align="center">
+  <img src="docs/dock-home.png" alt="侧栏主页与快捷访问" width="46%">
+  <img src="docs/dock-themes.png" alt="皮肤与背景图库" width="46%">
+</p>
 
 上图为生产界面组件的浏览器预览；实际宿主布局会因窗口尺寸有所变化。
 
 ## 安装
 
 1. 打开 [Releases](https://github.com/Wfssll/zotero-browser/releases)，下载
-   `zotero-browser-0.0.3.xpi`（不要下载 GitHub 自动生成的 Source code 压缩包，
+   [zotero-browser-0.0.17.xpi](https://github.com/Wfssll/zotero-browser/releases/download/v0.0.17/zotero-browser-0.0.17.xpi)（不要下载 GitHub 自动生成的 Source code 压缩包，
    也不要继续使用只支持 Zotero 9 的 0.0.2 包）。
 2. Zotero → 工具 → 插件，点击齿轮 → 从文件安装插件，选择 `.xpi`。
 3. 在主工具栏点击地球图标打开右侧浏览器；再次点击可折叠。也可用
@@ -35,7 +38,11 @@ source-specific bilingual vocabulary notes, and one-click local PDF copying.
 | 功能 | 使用方式 |
 | --- | --- |
 | 多标签浏览器 | 浏览学术网页、打开 PDF；折叠再展开保留当前窗口中的页面 |
-| 主页搜索 | 在横向搜索框直接输入关键词或网址；支持 Google / Bing |
+| 主页搜索 | 输入关键词、网址、DOI 或 arXiv 编号，支持 Google / Bing |
+| 误关恢复 | 点击时钟或在侧栏按 Command/Ctrl + Shift + T，按顺序恢复最近关闭的 10 个网页地址 |
+| 快捷访问和书签 | 直接编辑主页网站、撤销移除操作、复制网页和 PDF 链接 |
+| Markdown 阅读 | 在 Zotero 标签中预览 Markdown、公式和本地图片，可选择文库和分类保存 |
+| Google Drive 同步 | 手动启用后可与 WebDAV 配合使用，详见[设置说明](docs/USAGE.md#google-drive-附件同步) |
 | Cite 小浮窗 | 点击引用图标才查询；打开或切换 PDF 不自动弹出 |
 | NASA ADS BibTeX | 显示、复制、另存 `.bib`、保存独立 Cite 笔记 |
 | 批量引用 | 选中文章、分类及子分类、当前资料库；支持停止和重试 |
@@ -43,7 +50,7 @@ source-specific bilingual vocabulary notes, and one-click local PDF copying.
 | 复制本地 PDF | 阅读器中点击地球左侧复制图标；将实际文件放入剪贴板 |
 | 皮肤与背景 | 十种配色、八张离线背景、图片预览与本地导入 |
 | 当前页面缩放 | `Command/Ctrl + +` / `-` / `0`；各标签页独立保存会话内比例 |
-| 保存到 Zotero | arXiv 元数据和 PDF；其他网页保存基础标题、网址和访问时间 |
+| 保存到 Zotero | 按分类名称或路径搜索保存位置，支持 arXiv 元数据和 PDF、普通网页基础信息 |
 | 可选 Cookie 导入 | 手动导入；macOS Safari 支持权限检测、授权后的重新检测与可读副本选择 |
 
 Cite 显示 ADS 返回的原始 BibTeX。没有可靠匹配时会提示原因，不用其他数据库的
@@ -84,6 +91,6 @@ GitHub Actions 在 Ubuntu 与 macOS 运行测试和打包。维护者可手动�
 
 ## License
 
-原创代码使用 [MIT](LICENSE)；PDF.js、CMaps 和字体保留各自许可，见
+原创代码使用 [MIT](LICENSE)；PDF.js、CMaps、Markdown 渲染组件、KaTeX 和字体保留各自许可，见
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。背景是 AI 生成的风景插画，
 不是所标注地点的实拍照片，生成提示词随源码保留。

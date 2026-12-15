@@ -2,6 +2,8 @@
  * Fallback content-process script for Firefox builds that still expose loadFrameScript.
  */
 
+const { getMarkdownURL } = ChromeUtils.importESModule("resource://zotero-browser/content/markdown/file-type.sys.mjs");
+
 // Preserve Gecko's native navigator properties and challenge execution.
 function zbIsChallengeDocument() {
   try {
@@ -102,7 +104,7 @@ function zbHandleWebLink(event) {
     targetName !== "_self" && targetName !== "_top" && targetName !== "_parent";
   let newTab = inPdfViewer || event.type === "auxclick" || event.ctrlKey || event.metaKey ||
     event.shiftKey || opensOutsideCurrent;
-  if (!newTab && !zbIsPdfHref(link.href)) return false;
+  if (!newTab && !zbIsPdfHref(link.href) && !getMarkdownURL(link.href)) return false;
   event.preventDefault();
   event.stopImmediatePropagation();
   try {

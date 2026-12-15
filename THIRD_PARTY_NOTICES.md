@@ -13,6 +13,13 @@ third-party assets retain their own licenses and copyright notices.
   `content/pdfjs/web/standard_fonts/LICENSE_FOXIT`.
 - **Liberation fonts**: SIL Open Font License 1.1, with reserved font names and
   copyright notices at `content/pdfjs/web/standard_fonts/LICENSE_LIBERATION`.
+- **markdown-it 14.3.3**: https://github.com/markdown-it/markdown-it.
+  MIT license at `content/markdown/vendor/markdown-it/LICENSE`.
+- **@mdit/plugin-tex 1.3.0** and **@mdit/helper 1.2.1** in its bundled browser
+  distribution: https://github.com/mdit-plugins/mdit-plugins. MIT licenses
+  at `content/markdown/vendor/tex/LICENSE` and `content/markdown/vendor/tex/LICENSE-helper`.
+- **KaTeX 0.19.1** and its math fonts: https://github.com/KaTeX/KaTeX.
+  MIT license at `content/markdown/vendor/katex/LICENSE`.
 
 These license files are included in both the source repository and the XPI.
 Built-in landscapes and thumbnails are AI-generated illustrations, not verified

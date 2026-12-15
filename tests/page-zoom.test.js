@@ -35,7 +35,7 @@ test('failed native zoom does not save a misleading tab ratio or change the home
 test('remote webpage and PDF actor forwards a zoom command once and leaves ordinary text entry alone',()=>{
   const ctx=vm.createContext({zbZoom:zoom,JSWindowActorChild:class {}});
   const source=fs.readFileSync(path.join(root,'actors/ZoteroBrowserEmbedChild.sys.mjs'),'utf8');
-  vm.runInContext(source.replace(/^import .*;/m,'').replace('export class','class')+'\nthis.Actor=ZoteroBrowserEmbedChild;',ctx);
+  vm.runInContext(source.replace(/^import .*;$/gm,'').replace('export class','class')+'\nthis.Actor=ZoteroBrowserEmbedChild;',ctx);
   const a=new ctx.Actor(),sent=[];a._isCaptchaFrame=()=>false;a._isChallengePageNow=()=>false;a._handleBilibiliSearch=()=>{};
   a.sendAsyncMessage=(name,data)=>sent.push({name,...data});
   const e=key('+');a.handleEvent(e);assert.equal(e.defaultPrevented,true);assert.equal(sent[0].command,'in');

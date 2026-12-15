@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../content/sidebar-browser.js'), 'utf8');
 const start = source.indexOf('  async function saveCurrentPageToZotero(');
-const end = source.indexOf('\n  let toastBox', start);
+const end = source.indexOf('\n  const toastBox', start);
 const code = source.slice(start, end);
 
 test('saving keeps the original URL/title if another tab becomes active during the destination picker', async () => {

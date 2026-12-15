@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' chrome:; style-src 'self' chrome: 'unsafe-inline'; font-src 'self' chrome:; img-src https: http: blob:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Markdown</title>
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="preview.css">
+  <script defer src="vendor/markdown-it/markdown-it.min.js"></script>
+  <script defer src="vendor/tex/cdn.umd.js"></script>
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="document-render.js"></script>
+  <script defer src="reader-controls.js"></script>
+  <script defer src="document-viewer.js"></script>
+</head>
+<body>
+  <header class="reader-toolbar">
+    <div class="view-switch" role="group">
+      <button id="preview-button" type="button" aria-pressed="true" disabled>Read</button>
+      <button id="source-button" type="button" aria-pressed="false" disabled>Source</button>
+    </div>
+    <div class="reader-actions">
+      <button id="locate-images" type="button" disabled hidden>Locate images…</button>
+      <button id="save-copy" type="button" disabled>Save as…</button>
+      <button id="save-library" class="primary-button" type="button" disabled hidden>Save to Zotero…</button>
+      <button id="layout-button" class="settings-button" type="button" aria-haspopup="dialog" aria-controls="layout-controls">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="10" cy="18" r="2" fill="white"/></svg>
+        <span id="layout-button-label">Reading settings</span>
+      </button>
+    </div>
+  </header>
+  <div id="status" role="status"></div>
+  <main id="document">
+    <article id="preview" class="markdown"></article>
+    <pre id="source" hidden></pre>
+  </main>
+  <dialog class="reader-dialog layout-dialog" id="layout-controls" aria-labelledby="layout-title">
+    <header class="dialog-heading"><h2 id="layout-title">Reading settings</h2></header>
+    <div class="dialog-body layout-fields">
+      <div class="layout-field">
+        <label for="layout-size" id="layout-size-label">Font size</label><output for="layout-size" id="layout-size-value"></output>
+        <input id="layout-size" type="range" min="12" max="30" step="1">
+      </div>
+      <div class="layout-field">
+        <label for="layout-spacing" id="layout-spacing-label">Line spacing</label><output for="layout-spacing" id="layout-spacing-value"></output>
+        <input id="layout-spacing" type="range" min="1.2" max="2.4" step="0.1">
+      </div>
+      <div class="layout-field">
+        <label for="layout-width" id="layout-width-label">Text width</label><output for="layout-width" id="layout-width-value"></output>
+        <input id="layout-width" type="range" min="480" max="1600" step="20">
+      </div>
+      <label class="layout-full"><input id="layout-full-width" type="checkbox"><span id="layout-full-label">Fit window</span></label>
+    </div>
+    <footer class="dialog-actions">
+      <button id="layout-reset" type="button">Reset</button>
+      <button id="layout-done" class="primary-button" type="button">Done</button>
+    </footer>
+  </dialog>
+  <dialog class="reader-dialog destination-dialog" id="save-destination" aria-labelledby="save-destination-title">
+    <form id="save-destination-form">
+      <header class="dialog-heading"><h2 id="save-destination-title">Save to Zotero</h2></header>
+      <div class="dialog-body destination-fields">
+        <fieldset>
+          <legend id="destination-library-label">Library</legend>
+          <div class="library-list" id="destination-libraries"></div>
+        </fieldset>
+        <fieldset>
+          <legend id="destination-collection-label">Collection</legend>
+          <input type="search" id="destination-search" placeholder="Search collections" autofocus>
+          <div class="collection-list" id="destination-collections"></div>
+          <p id="destination-empty" hidden></p>
+        </fieldset>
+        <p id="destination-message" hidden></p>
+      </div>
+      <footer class="dialog-actions destination-footer">
+        <span id="destination-selected" aria-live="polite"></span>
+        <button id="destination-cancel" type="button">Cancel</button>
+        <button id="destination-save" class="primary-button" type="submit">Save</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -3,15 +3,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const markdownTypes = require('../content/markdown/file-type.sys.mjs');
 const zoomContext = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "../content/zoom.sys.mjs"), "utf8").replace("export const", "var"), zoomContext);
 const actorSource = fs.readFileSync(path.join(__dirname, '../content/actors/ZoteroBrowserEmbedChild.sys.mjs'), 'utf8');
 const legacySource = fs.readFileSync(path.join(__dirname, '../content/frame-script.js'), 'utf8');
 
 function actorHarness() {
-  const context = { JSWindowActorChild: class {}, URL, Date, zbZoom: zoomContext.zbZoom };
+  const context = { JSWindowActorChild: class {}, URL, Date, zbZoom: zoomContext.zbZoom, ...markdownTypes };
   vm.createContext(context);
-  vm.runInContext(actorSource.replace(/^import .*;/m, '').replace('export class', 'class') + '\nthis.Actor = ZoteroBrowserEmbedChild;', context);
+  vm.runInContext(actorSource.replace(/^import .*;$/gm, '').replace('export class', 'class') + '\nthis.Actor = ZoteroBrowserEmbedChild;', context);
   const actor = new context.Actor();
   const messages = [];
   const navigator = {};
@@ -42,6 +43,11 @@ test('ordinary navigation remains native; PDF and new-tab navigation still use t
   assert.equal(messages[0].data.pdf, true);
   actor.handleEvent(click('https://example.org/next', { ctrlKey: true }));
   assert.equal(messages[1].data.newTab, true);
+  const markdown = click('https://example.org/notes.MD?raw=1#intro');
+  actor.handleEvent(markdown);
+  assert.equal(markdown.prevented, true);
+  assert.equal(messages[2].data.url, 'https://example.org/notes.MD?raw=1#intro');
+  assert.equal(messages[2].data.pdf, false);
 });
 
 test('challenge links and widget pages are left to the site without navigator overrides', () => {
@@ -80,7 +86,8 @@ test('legacy content bridge also preserves native navigation and navigator prope
   const messages = [];
   const content = { location: new URL('https://example.org/paper'), navigator: { webdriver: true },
     document: { title: 'Article', querySelector: () => null } };
-  const context = { content, URL, addEventListener() {}, sendAsyncMessage: (...args) => messages.push(args) };
+  const context = { content, URL, ChromeUtils: { importESModule: () => markdownTypes },
+    addEventListener() {}, sendAsyncMessage: (...args) => messages.push(args) };
   vm.createContext(context); vm.runInContext(legacySource, context);
   const ordinary = click('https://example.org/next');
   assert.equal(context.zbHandleWebLink(ordinary), false);

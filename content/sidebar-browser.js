@@ -20,7 +20,7 @@ function zbCreateHomeSearch(doc, options) {
   engine.addEventListener("change", () => options.setEngine(engine.value));
   const input = doc.createElement("input");
   input.className = "zb-home-query";
-  input.type = "text"; input.placeholder = "搜索关键词或输入网址";
+  input.type = "text"; input.placeholder = "搜索、网址、DOI 或 arXiv 编号";
   input.setAttribute("aria-label", "主页搜索关键词或网址");
   input.style.cssText = "flex:1;min-width:0;width:100%;box-sizing:border-box;height:40px;padding:0 8px;border:0;outline:none;background:transparent;color:inherit;font:14px/normal -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;";
   const button = doc.createElement("button");
@@ -104,12 +104,8 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   function loadSidebarHeight() {
     try {
-      if (Zotero.Prefs.prefHasUserValue(PREF_SIDEBAR_HEIGHT)) {
-        let val = parseInt(Zotero.Prefs.get(PREF_SIDEBAR_HEIGHT, true), 10);
-        if (Number.isFinite(val) && val >= MIN_SIDEBAR_HEIGHT && val <= MAX_SIDEBAR_HEIGHT) {
-          return val;
-        }
-      }
+      const val = parseInt(Zotero.Prefs.get(PREF_SIDEBAR_HEIGHT, true), 10);
+      if (Number.isFinite(val) && val >= MIN_SIDEBAR_HEIGHT && val <= MAX_SIDEBAR_HEIGHT) return val;
     } catch (e) {}
     return DEFAULT_SIDEBAR_HEIGHT;
   }
@@ -241,6 +237,8 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   function createBtn(text, title, onClick) {
     let btn = doc.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("aria-label", title);
     btn.innerHTML = text;
     btn.title = title;
     btn.style.cssText = `
@@ -273,6 +271,10 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${s}" height="${s}" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;">${paths}</svg>`;
   }
   const ICONS = {
+    markdown: '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 15V9l3 4 3-4v6m5-6v6m-2-2 2 2 2-2"/>',
+    copy: '<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V3H5a2 2 0 0 0-2 2v10h2"/>',
+    restore: '<path d="M3 11a9 9 0 1 1 2.4 7M3 5v6h6m3-4v5l3 2"/>',
+    edit: '<path d="M14 5l5 5m-15 5L16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1z"/>',
     back: '<polyline points="15 18 9 12 15 6"></polyline>',
     forward: '<polyline points="9 18 15 12 9 6"></polyline>',
     reload: '<polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>',
@@ -292,80 +294,16 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     retract: '<polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline>'
   };
 
-  function themeStylesheet() {
-    return `
-.zotero-browser-sidebar-wrapper button {
-  border-radius: 6px !important;
-  border: 1px solid var(--material-border, #d1d5db) !important;
-  background: var(--zb-btn-bg, var(--material-sidepane, #ffffff)) !important;
-  color: var(--fill-primary, #212529) !important;
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.06s ease !important;
-}
-.zotero-browser-sidebar-wrapper button:hover:not(:disabled) {
-  background: var(--zb-btn-hover, var(--material-background, #f3f4f6)) !important;
-  border-color: var(--accent-color, #d1d5db) !important;
-}
-.zotero-browser-sidebar-wrapper button:active:not(:disabled) {
-  transform: translateY(0.5px);
-}
-.zotero-browser-sidebar-wrapper button:disabled { opacity: 0.45; }
-.zotero-browser-sidebar-wrapper button.zb-btn-primary {
-  background: var(--accent-color) !important;
-  border-color: var(--accent-color) !important;
-  color: var(--zb-accent-text, #ffffff) !important;
-  font-weight: 600;
-}
-.zotero-browser-sidebar-wrapper button.zb-btn-primary:hover:not(:disabled) {
-  background: var(--zb-accent-hover, var(--accent-color)) !important;
-  border-color: var(--zb-accent-hover, var(--accent-color)) !important;
-}
-.zotero-browser-sidebar-wrapper button.zb-btn-success {
-  background: var(--zb-success, #059669) !important;
-  border-color: var(--zb-success, #059669) !important;
-  color: #ffffff !important;
-  font-weight: 600;
-}
-.zotero-browser-sidebar-wrapper button.zb-btn-success:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-.zotero-browser-sidebar-wrapper input[type="text"]:not(.zb-home-query),
-.zotero-browser-sidebar-wrapper select:not(.zb-home-engine),
-.zotero-browser-sidebar-wrapper textarea {
-  border-radius: 6px !important;
-  border: 1px solid var(--material-border, #d1d5db) !important;
-  background: var(--zb-input-bg, var(--material-sidepane, #ffffff)) !important;
-  color: var(--fill-primary, #212529) !important;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
-}
-.zotero-browser-sidebar-wrapper input[type="text"]:not(.zb-home-query):focus,
-.zotero-browser-sidebar-wrapper select:not(.zb-home-engine):focus,
-.zotero-browser-sidebar-wrapper textarea:focus {
-  border-color: var(--accent-color) !important;
-  box-shadow: 0 0 0 2px var(--zb-accent-soft, rgba(0, 0, 0, 0.08));
-  outline: none;
-}
-.zotero-browser-sidebar-wrapper ::selection { background: var(--zb-selection, #dbeafe); }
-.zotero-browser-sidebar-wrapper .zb-tab { transition: background 0.12s ease; }
-.zotero-browser-sidebar-wrapper .zb-tab:not(.zb-tab-active):hover {
-  background: var(--zb-btn-hover, var(--material-background, #f3f4f6)) !important;
-}
-`;
-  }
-
   function ensureThemeStyles() {
-    try {
-      if (!doc.getElementById("zb-home-styles")) {
-        const link = doc.createElement("link"); link.id = "zb-home-styles"; link.rel = "stylesheet";
-        link.href = "chrome://zotero-browser/content/home.css";
-        (doc.head || doc.documentElement).appendChild(link);
-      }
-      if (!doc.getElementById("zb-theme-styles")) {
-        let styleEl = doc.createElement("style");
-        styleEl.id = "zb-theme-styles";
-        styleEl.textContent = themeStylesheet();
-        (doc.head || doc.documentElement).appendChild(styleEl);
-      }
-    } catch (e) {}
+    for (const name of ["dock", "home"]) {
+      const id = "zb-" + name + "-styles";
+      if (doc.getElementById(id)) continue;
+      const link = doc.createElement("link");
+      link.id = id;
+      link.rel = "stylesheet";
+      link.href = zbUIRoot + name + ".css";
+      (doc.head || doc.documentElement).appendChild(link);
+    }
   }
 
   function getThemeName() {
@@ -433,7 +371,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
       return;
     }
     if (!themeMenu) {
-      themeMenu = doc.createElement("div");
+      themeMenu = createPanel("皮肤与背景");
       themeMenu.style.cssText = `
         position: absolute;
         top: 32px;
@@ -479,8 +417,11 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
       wrapper.appendChild(themeMenu);
       updateThemeMenuSelection(getThemeName());
     }
+    if (saveModal.style.display === "flex") saveCancelBtn.click();
+    cookieModal.style.display = "none";
     themeGallery?.resetPreview();
     themeMenu.style.display = "flex";
+    themeMenu.querySelector("button")?.focus();
   }
 
   let themeOutsideClick = (e) => {
@@ -745,9 +686,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   function loadToolbarsVisibility() {
     try {
-      if (Zotero.Prefs.prefHasUserValue(PREF_TOOLBARS_VISIBLE)) {
-        return Zotero.Prefs.get(PREF_TOOLBARS_VISIBLE, true) !== false;
-      }
+      return Zotero.Prefs.get(PREF_TOOLBARS_VISIBLE, true) !== false;
     } catch (e) {}
     return true;
   }
@@ -760,19 +699,13 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   let toolbarsVisible = loadToolbarsVisibility();
 
-  let tabBar = doc.createElement("div");
-  tabBar.style.cssText = `
-    display: flex;
-    align-items: stretch;
-    gap: 2px;
-    padding: 3px 4px 0;
-    background: var(--material-background, #e5e7eb);
-    border-bottom: 1px solid var(--material-border, #d1d5db);
-    flex-shrink: 0;
-    min-height: 28px;
-  `;
-  let tabList = doc.createElement("div");
-  tabList.style.cssText = "display:flex;align-items:stretch;gap:2px;flex:1;min-width:0;overflow-x:auto;";
+  const tabBar = el("div", "", { className: "zb-tab-bar" });
+  const tabList = el("div", "", { className: "zb-tab-list" });
+  tabList.setAttribute("role", "tablist");
+  tabList.setAttribute("aria-label", "浏览器标签页");
+  const closedTabs = [];
+  const btnRestore = createBtn(svgIcon(ICONS.restore, 15), "重新打开关闭的标签页", reopenClosedTab);
+  btnRestore.hidden = true;
 
   let btnToggleToolbars = createBtn(
     svgIcon(toolbarsVisible ? ICONS.chevronUp : ICONS.chevronDown, 13),
@@ -807,24 +740,9 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   let btnNewTab = createBtn(svgIcon(ICONS.plus, 14), "新建标签页 (Ctrl/⌘+T)", () => addTab("about:blank", { showHome: true }));
   btnNewTab.style.minWidth = "26px";
   btnNewTab.style.marginBottom = "0";
-  tabBar.appendChild(tabList);
-  tabBar.appendChild(btnToggleToolbars);
-  tabBar.appendChild(btnTheme);
-  tabBar.appendChild(btnSettings);
-  tabBar.appendChild(btnCite);
-  tabBar.appendChild(btnNewTab);
+  tabBar.append(tabList, btnNewTab, btnRestore, btnCite, btnTheme, btnSettings, btnToggleToolbars);
 
-  let toolbar = doc.createElement("div");
-  toolbar.style.cssText = `
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 5px 6px;
-    background: var(--material-background, #f3f4f6);
-    border-bottom: 1px solid var(--material-border, #d1d5db);
-    flex-shrink: 0;
-  `;
-
+  const toolbar = el("div", "", { className: "zb-navigation" });
   let btnBack = createBtn(svgIcon(ICONS.back), "后退", () => {
     if (isPdfOpen()) {
       let pdfUrl = currentPdfUrl;
@@ -842,6 +760,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     }
     try {
       if (browser.canGoBack) {
+        hideWelcome();
         let tab = currentTab();
         if (tab) tab.expectedUrl = "";
         uncoverNavigation();
@@ -856,6 +775,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     }
     try {
       if (browser.canGoForward) {
+        hideWelcome();
         let tab = currentTab();
         if (tab) tab.expectedUrl = "";
         uncoverNavigation();
@@ -872,7 +792,9 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     stopProgress();
   });
 
+  btnStop.hidden = true;
   let engineSelect = doc.createElement("select");
+  engineSelect.setAttribute("aria-label", "地址栏搜索引擎");
   engineSelect.style.cssText = `
     height: 26px;
     padding: 0 4px;
@@ -930,7 +852,9 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   let urlInput = doc.createElement("input");
   urlInput.type = "text";
-  urlInput.placeholder = "输入网址或关键词直接搜索...";
+  urlInput.placeholder = "搜索或输入网址";
+  urlInput.setAttribute("aria-label", "网址、关键词、DOI 或 arXiv 编号");
+  urlInput.spellcheck = false;
   urlInput.style.cssText = `
     flex: 1;
     min-width: 50px;
@@ -946,45 +870,32 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   let btnGo = createBtn(svgIcon(ICONS.go), "前往", () => handleSearchOrUrl());
   urlInput.addEventListener("keydown", e => {
-    if (e.key === "Enter") {
+    if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       handleSearchOrUrl();
     }
   });
 
-  toolbar.appendChild(btnBack);
-  toolbar.appendChild(btnForward);
-  toolbar.appendChild(btnReload);
-  toolbar.appendChild(btnStop);
-  toolbar.appendChild(btnHome);
-  toolbar.appendChild(engineSelect);
-  toolbar.appendChild(urlInput);
-  toolbar.appendChild(btnGo);
-
-  let actionBar = doc.createElement("div");
-  actionBar.style.cssText = `
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 6px;
-    background: var(--material-background, #f3f4f6);
-    border-bottom: 1px solid var(--material-border, #d1d5db);
-    flex-shrink: 0;
-    overflow-x: auto;
-    white-space: nowrap;
-  `;
+  const address = el("div", "", { className: "zb-address" });
+  address.append(engineSelect, urlInput, btnGo);
+  toolbar.append(btnBack, btnForward, btnReload, btnStop, btnHome, address);
+  const actionBar = el("div", "", { className: "zb-actions" });
 
   let btnSave = createBtn(svgIcon(ICONS.save, 13) + "<span>保存到 Zotero</span>", "将当前文献/网页完整保存到 Zotero", async () => {
-    await saveCurrentPageToZotero(false);
+    await requestPageSave(false);
   });
   btnSave.classList.add("zb-btn-primary");
 
-  let btnOpenInReader = createBtn(svgIcon(ICONS.book, 13) + "<span>保存并用 Reader 打开</span>", "明确保存到 Zotero 后，再用官方 PDF Reader 打开", async () => {
-    await saveCurrentPageToZotero(true);
+  let btnOpenInReader = createBtn(svgIcon(ICONS.book, 13) + "<span>保存并阅读</span>", "明确保存到 Zotero 后，再用官方 PDF Reader 打开", async () => {
+    await requestPageSave(true);
   });
-  btnOpenInReader.classList.add("zb-btn-success");
+  btnOpenInReader.classList.add("zb-read");
 
-  let btnCookie = createBtn(svgIcon(ICONS.cookie, 13) + "<span>导入 Cookie</span>", "导入 Chrome/Edge 等其他浏览器的登录 Cookie", () => {
+  let btnMarkdown = createBtn(svgIcon(ICONS.markdown, 16) + "<span>Markdown</span>", "选择并预览本地 Markdown 文件", () => {
+    zbDocuments?.openLocal(doc.defaultView);
+  });
+
+  let btnCookie = createBtn(svgIcon(ICONS.cookie, 13) + "<span>Cookie</span>", "导入 Chrome/Edge 等其他浏览器的登录 Cookie", () => {
     toggleCookieModal();
   });
 
@@ -999,25 +910,45 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     }
   });
 
-  actionBar.appendChild(btnSave);
-  actionBar.appendChild(btnOpenInReader);
-  actionBar.appendChild(btnCookie);
-  actionBar.appendChild(btnAddBookmark);
-  actionBar.appendChild(btnExternal);
+  const btnCopyLink = createBtn(svgIcon(ICONS.copy, 15) + "<span>复制链接</span>", "复制当前网页或 PDF 链接", () => {
+    const url = getCleanCurrentUrl();
+    if (!url || url === "about:blank") return;
+    try {
+      Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(url);
+      showToast("已复制链接", "success");
+    } catch (_) {
+      showToast("复制失败，请从地址栏复制", "error");
+    }
+  });
+  actionBar.append(btnSave, btnOpenInReader, btnAddBookmark, btnCopyLink, btnExternal, btnMarkdown, btnCookie);
+  const bookmarksBar = el("div", "", { className: "zb-bookmarks" });
+  bookmarksBar.setAttribute("role", "group");
+  bookmarksBar.setAttribute("aria-label", "书签");
+  const tools = el("div", "", { className: "zb-tools" });
+  tools.append(actionBar, bookmarksBar);
+  let saving = false;
+  function updatePageActions() {
+    const home = !!currentTab()?.homeOpen;
+    tools.classList.toggle("zb-tools-home", home);
+    btnSave.disabled = btnOpenInReader.disabled = saving || home;
+    btnAddBookmark.disabled = btnCopyLink.disabled = btnExternal.disabled = home;
+    btnReload.disabled = home;
+  }
 
-  let bookmarksBar = doc.createElement("div");
-  bookmarksBar.style.cssText = `
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 6px;
-    background: var(--material-background, #f3f4f6);
-    border-bottom: 1px solid var(--material-border, #d1d5db);
-    overflow-x: auto;
-    white-space: nowrap;
-    scrollbar-width: thin;
-    flex-shrink: 0;
-  `;
+  async function requestPageSave(openInReader) {
+    if (saving || currentTab()?.homeOpen) return;
+    saving = true;
+    updatePageActions();
+    const trigger = openInReader ? btnOpenInReader : btnSave;
+    trigger.setAttribute("aria-busy", "true");
+    try {
+      await saveCurrentPageToZotero(openInReader);
+    } finally {
+      saving = false;
+      trigger.removeAttribute("aria-busy");
+      updatePageActions();
+    }
+  }
 
   let progressTrack = doc.createElement("div");
   progressTrack.style.cssText = `
@@ -1038,6 +969,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   progressTrack.appendChild(progressBar);
 
   let viewport = doc.createElement("div");
+  viewport.className = "zb-browser-viewport";
   viewport.style.cssText = `
     flex: 1 1 auto;
     height: 100%;
@@ -1121,7 +1053,9 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     },
     submit: value => handleSearchOrUrl(value)
   });
-  welcomeView.firstElementChild.prepend(homeSearch.root);
+  const brand = el("div", "", { className: "zb-home-brand" });
+  brand.innerHTML = zbToolbarIcon("browser", 22) + "<span>Zotero Browser</span>";
+  welcomeView.firstElementChild.prepend(brand, homeSearch.root);
   if (zbBackgroundService) {
     registerDispose(zbBackgroundService.subscribe(value => zbBackgrounds.apply(welcomeView, zbBackgroundService, value)));
   }
@@ -1129,22 +1063,24 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   customizeHome.className = "zb-home-customize";
   customizeHome.innerHTML = svgIcon(ICONS.palette, 14) + "<span>自定义背景</span>";
   customizeHome.addEventListener("click", event => { event.stopPropagation(); toggleThemeMenu(); });
-  welcomeView.appendChild(customizeHome);
+  const siteHeader = el("div", "", { className: "zb-site-header" });
+  siteHeader.append(el("strong", "", { text: "快捷访问" }), customizeHome);
+  welcomeView.firstElementChild.insertBefore(siteHeader, welcomeView.querySelector("#zb-quick-grid"));
   const PREF_HOME_SITES = "extensions.zotero-browser.homeSites";
   const DEFAULT_HOME_SITES = [
-    { name: "📑 arXiv", desc: "预印本文库", url: "https://arxiv.org" },
-    { name: "📺 Bilibili", desc: "B 站", url: "https://www.bilibili.com" },
-    { name: "✨ INSPIRE", desc: "高能物理文献", url: "https://inspirehep.net" },
-    { name: "💬 ChatGPT", desc: "AI 助手", url: "https://chatgpt.com" },
-    { name: "📝 Overleaf", desc: "在线 LaTeX", url: "https://www.overleaf.com" },
-    { name: "🚀 arXiv q-cs", desc: "arXiv 镜像", url: "https://arxiv.q-cs.cn" }
+    { name: "arXiv", desc: "预印本文库", url: "https://arxiv.org" },
+    { name: "Bilibili", desc: "视频社区", url: "https://www.bilibili.com" },
+    { name: "INSPIRE", desc: "高能物理文献", url: "https://inspirehep.net" },
+    { name: "ChatGPT", desc: "AI 助手", url: "https://chatgpt.com" },
+    { name: "Overleaf", desc: "在线 LaTeX", url: "https://www.overleaf.com" },
+    { name: "arXiv q-cs", desc: "arXiv 镜像", url: "https://arxiv.q-cs.cn" }
   ];
   // Keep this feature entry visible even when an existing user has a
   // persisted custom home list from an older plugin version.
   const FEATURED_HOME_SITES = [
     {
-      name: "🚀 Google Antigravity",
-      desc: "Web 界面 · antigravity.google.com",
+      name: "Google Antigravity",
+      desc: "开发工作台",
       url: "https://antigravity.google.com/",
       featured: true
     }
@@ -1170,98 +1106,159 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     } catch (e) {}
   }
 
-  function addHomeSite() {
-    let nameValue = { value: "" };
-    let urlValue = { value: "https://" };
-    let win = doc.defaultView;
-    if (!Services.prompt.prompt(win, "添加主页网站", "网站名称：", nameValue, null, {})) {
-      return;
-    }
-    if (!nameValue.value.trim()) {
-      return;
-    }
-    if (!Services.prompt.prompt(win, "添加主页网站", "网站地址：", urlValue, null, {})) {
-      return;
-    }
-    let url = urlValue.value.trim();
-    if (!/^https?:\/\//i.test(url)) {
-      url = "https://" + url.replace(/^\/+/, "");
-    }
-    try {
-      Services.io.newURI(url);
-    } catch (e) {
-      showToast("网站地址格式无效", "error");
-      return;
-    }
-    let list = loadHomeSites();
-    list.push({ name: nameValue.value.trim(), desc: "自定义网站", url });
+  const editor = el("form", "", { className: "zb-site-editor", hidden: true });
+  const siteName = el("input", "", { type: "text", placeholder: "网站名称", required: true, maxLength: 80 });
+  const siteUrl = el("input", "", { type: "text", placeholder: "网址，例如 arxiv.org", required: true });
+  for (const input of [siteName, siteUrl]) input.setAttribute("aria-label", input.placeholder);
+  const siteError = el("div", "", { className: "zb-site-error" });
+  siteError.setAttribute("role", "alert");
+  let editingSite = null;
+  let editorTrigger = null;
+  const removeSite = createBtn("删除", "从主页删除", () => {
+    const list = loadHomeSites();
+    const index = findSite(list, editingSite);
+    if (index < 0) return;
+    const [removed] = list.splice(index, 1);
     saveHomeSites(list);
+    closeSiteEditor();
     renderHomeSites();
+    showToast("已移除「" + removed.name + "」", "info", () => {
+      const latest = loadHomeSites();
+      if (findSite(latest, removed) < 0) latest.splice(index, 0, removed);
+      saveHomeSites(latest);
+      renderHomeSites();
+    });
+  });
+  const cancelSite = createBtn("取消", "取消编辑", () => closeSiteEditor(true));
+  const submitSite = el("button", "", { type: "submit", className: "zb-btn-primary", text: "保存" });
+  const editorActions = el("div", "", { className: "zb-editor-actions" });
+  editorActions.append(removeSite, cancelSite, submitSite);
+  editor.append(siteName, siteUrl, siteError, editorActions);
+  quickGrid.before(editor);
+
+  function findSite(list, site) {
+    return site ? list.findIndex(item => item.url === site.url && item.name === site.name) : -1;
   }
 
+  function closeSiteEditor(restoreFocus = false) {
+    if (editor.hidden) return;
+    editor.hidden = true;
+    if (restoreFocus) editorTrigger?.focus();
+    editingSite = editorTrigger = null;
+  }
+
+  function editSite(site, trigger) {
+    editingSite = site;
+    editorTrigger = trigger;
+    siteName.value = site?.name || "";
+    siteUrl.value = site?.url || "";
+    siteError.textContent = "";
+    removeSite.hidden = !site;
+    editor.hidden = false;
+    siteName.focus();
+    siteName.select();
+  }
+
+  editor.addEventListener("submit", event => {
+    event.preventDefault();
+    const name = siteName.value.trim();
+    const raw = siteUrl.value.trim();
+    if (!name) {
+      siteName.focus();
+      return;
+    }
+    let url;
+    try {
+      if (!raw || /^(?!https?:)[\w+.-]+:\/\//i.test(raw)) throw new Error();
+      const parsed = new doc.defaultView.URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw);
+      if (!parsed.hostname || parsed.username || parsed.password) throw new Error();
+      url = parsed.href;
+    } catch (_) {
+      siteError.textContent = "请输入有效的 HTTP 或 HTTPS 网址";
+      siteUrl.focus();
+      return;
+    }
+    const list = loadHomeSites();
+    const index = findSite(list, editingSite);
+    const exists = [...list, ...FEATURED_HOME_SITES].some((other, i) => {
+      try { return i !== index && new doc.defaultView.URL(other.url).href === url; } catch (_) { return false; }
+    });
+    if (exists) {
+      siteError.textContent = "主页上已有这个网址";
+      siteUrl.focus();
+      return;
+    }
+    const desc = index >= 0 && new doc.defaultView.URL(list[index].url).href === url ? list[index].desc : "";
+    list[index < 0 ? list.length : index] = { name, desc, url };
+    saveHomeSites(list);
+    closeSiteEditor();
+    renderHomeSites();
+    showToast(index < 0 ? "已添加网站" : "已更新网站", "success");
+  });
+
+  function bindShortcutLink(node, url) {
+    node.addEventListener("click", event => {
+      if (event.ctrlKey || event.metaKey) addTab(url);
+      else navigate(url);
+    });
+    node.addEventListener("auxclick", event => {
+      if (event.button === 1) {
+        event.preventDefault();
+        addTab(url);
+      }
+    });
+  }
+
+  const siteIcons = new Map([
+    ["antigravity.google.com", '<path d="M4 18Q8 18 10 7Q12 1 14 7Q16 18 20 18M8 14h8"/>'],
+    ["arxiv.org", '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h4"/>'],
+    ["bilibili.com", '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="m8 3 4 4 4-4M8 12v2m8-2v2"/>'],
+    ["inspirehep.net", '<ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1"/>'],
+    ["chatgpt.com", '<path d="M4 16a9 8 0 1 1 4 3l-5 2zM8 10h8m-8 4h4"/>'],
+    ["overleaf.com", '<path d="M20 3C19 20 12 22 6 17S4 5 20 3ZM4 21 15 9"/>'],
+    ["arxiv.q-cs.cn", '<path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/>']
+  ]);
+  let renderedSites = "";
   function renderHomeSites() {
-    quickGrid.innerHTML = "";
-    let persisted = loadHomeSites();
-    let list = FEATURED_HOME_SITES.concat(
+    const persisted = loadHomeSites();
+    const key = JSON.stringify(persisted);
+    if (key === renderedSites) return;
+    renderedSites = key;
+    const list = FEATURED_HOME_SITES.concat(
       persisted.filter(site => !FEATURED_HOME_SITES.some(featured =>
         String(featured.url).replace(/\/$/, "") === String(site.url).replace(/\/$/, "")))
     );
-    list.forEach((site, idx) => {
-      let tile = doc.createElement("div");
-      tile.className = "zb-home-tile";
-      tile.tabIndex = 0; tile.setAttribute("role", "link"); tile.title = site.name;
-      tile.style.cssText = `
-        position: relative;
-        border: 1px solid var(--material-border, #d1d5db);
-        border-radius: 8px;
-        padding: 8px 27px 8px 10px;
-        cursor: pointer;
-        background: var(--material-background, #f8fafc);
-        min-height: 34px;
-      `;
-      let name = doc.createElement("div");
-      name.textContent = site.name;
-      name.style.cssText = "font-weight:600;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-      let desc = doc.createElement("div");
-      desc.textContent = site.desc || site.url;
-      desc.className = "zb-home-tile-description";
-      desc.style.cssText = "font-size:11px;color:var(--fill-secondary,#6b7280);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-      let remove = null;
+    const fragment = doc.createDocumentFragment();
+    for (const site of list) {
+      let host;
+      try { host = new doc.defaultView.URL(site.url).hostname.replace(/^www\./, ""); } catch (_) { continue; }
+      const tile = el("div", "", { className: "zb-home-tile" });
+      const link = el("button", "", { type: "button", className: "zb-site-link", title: site.name + "\n" + site.url });
+      const badge = el("span", "", { className: "zb-site-badge", text: host.slice(0, 1).toUpperCase() });
+      badge.setAttribute("aria-hidden", "true");
+      // No third-party favicon requests.
+      if (siteIcons.has(host)) badge.innerHTML = svgIcon(siteIcons.get(host), 18);
+      const hue = Array.from(host).reduce((value, c) => (value * 31 + c.charCodeAt(0)) % 360, 0);
+      badge.style.setProperty("--site-hue", String(hue));
+      const copy = el("span", "", { className: "zb-site-copy" });
+      // Older built-in shortcuts included an emoji in their saved name.
+      const label = String(site.name).replace(/^(?:📑|📺|✨|💬|📝|🚀)\s+/u, "");
+      copy.append(el("strong", "", { text: label }),
+        el("span", "", { className: "zb-home-tile-description", text: site.desc && site.desc !== "自定义网站" ? site.desc : host }));
+      link.append(badge, copy);
+      bindShortcutLink(link, site.url);
+      tile.appendChild(link);
       if (!site.featured) {
-        remove = doc.createElement("button");
-        remove.textContent = "×";
-        remove.title = "从主页删除";
-        remove.style.cssText = "position:absolute;right:5px;top:5px;width:19px;height:19px;padding:0;border:none;border-radius:50%;background:transparent;color:#94a3b8;cursor:pointer;font-size:15px;line-height:18px;";
-        remove.addEventListener("click", (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          let saved = loadHomeSites();
-          let target = saved.findIndex(item => item && item.url === site.url && item.name === site.name);
-          if (target >= 0) {
-            saved.splice(target, 1);
-            saveHomeSites(saved);
-            renderHomeSites();
-            showToast("已从主页删除", "info");
-          }
-        });
+        const edit = createBtn(svgIcon(ICONS.edit, 12), "编辑或移除 " + site.name, () => editSite(site, edit));
+        edit.className = "zb-site-edit";
+        tile.appendChild(edit);
       }
-      tile.addEventListener("click", () => navigate(site.url));
-      tile.addEventListener("keydown", event => { if (event.target === tile && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); navigate(site.url); } });
-      tile.appendChild(name);
-      tile.appendChild(desc);
-      if (remove) {
-        tile.appendChild(remove);
-      }
-      quickGrid.appendChild(tile);
-    });
-
-    let addTile = doc.createElement("button");
-    addTile.className = "zb-home-add-site";
-    addTile.textContent = "+ 添加网站";
-    addTile.title = "向主页添加自定义网站";
-    addTile.style.cssText = "min-height:52px;border:1px dashed #94a3b8;border-radius:8px;background:transparent;color:#64748b;cursor:pointer;font-size:11px;";
-    addTile.addEventListener("click", addHomeSite);
-    quickGrid.appendChild(addTile);
+      fragment.appendChild(tile);
+    }
+    const add = createBtn(svgIcon(ICONS.plus, 16) + "<span>添加网站</span>", "向主页添加网站", () => editSite(null, add));
+    add.className = "zb-home-add-site";
+    fragment.appendChild(add);
+    quickGrid.replaceChildren(fragment);
   }
 
   // Use a XUL browser plus a frame-script bridge. Current Zotero builds may
@@ -1316,6 +1313,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   }
 
   function hideWelcome() {
+    closeSiteEditor();
     welcomeView.style.display = "none";
     let tab = currentTab();
     if (tab) {
@@ -1324,18 +1322,22 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   }
 
   function showWelcome() {
+    closeSiteEditor();
+    homeSearch.input.value = "";
+    lastClosedPdfUrl = null;
+    lastPdfBuffer = null;
+    updateCiteURL("");
     let tab = currentTab();
     if (tab) {
       tab.homeOpen = true;
+      tab.loading = false;
       tab.expectedUrl = "";
     }
     uncoverNavigation();
     closePdfViewer(false);
     renderHomeSites();
-    try {
-      viewport.appendChild(welcomeView);
-    } catch (e) {}
     welcomeView.style.display = "flex";
+    welcomeView.scrollTop = 0;
     // Stop only after the home page covers the browser, so an aborted load
     // cannot paint an older history entry in the viewport.
     try {
@@ -1357,6 +1359,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   }
 
   function closePdfViewer(keepHistory) {
+    if (!isPdfOpen() && !currentPdfUrl && pdfFrame.style.display === "none" && pdfFallback.style.display === "none") return;
     if (isPdfOpen() && currentPdfUrl && keepHistory) {
       lastClosedPdfUrl = currentPdfUrl;
     }
@@ -1440,15 +1443,10 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   // 把记忆的缩放状态拼到阅读器 URL 上，阅读器加载时据此恢复。
   function getPdfZoomQuery() {
     try {
-      if (!Zotero.Prefs.prefHasUserValue(PREF_PDF_FITWIDTH) &&
-          !Zotero.Prefs.prefHasUserValue(PREF_PDF_ZOOM)) {
-        return "";
-      }
-      let fit = Zotero.Prefs.get(PREF_PDF_FITWIDTH, true) !== false;
-      if (fit) {
-        return "&fit=1";
-      }
-      let z = parseFloat(Zotero.Prefs.get(PREF_PDF_ZOOM, true));
+      const fit = Zotero.Prefs.get(PREF_PDF_FITWIDTH, true);
+      if (fit === true) return "&fit=1";
+      if (fit !== false) return "";
+      const z = parseFloat(Zotero.Prefs.get(PREF_PDF_ZOOM, true));
       if (isFinite(z) && z >= 0.3 && z <= 4) {
         return "&fit=0&z=" + z;
       }
@@ -1586,7 +1584,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     if (!url || !zbIsPdfUrl(url)) {
       return;
     }
-    if (openingPdfUrl === url && (Date.now() - openingPdfAt) < 1500) {
+    if (currentTab()?.pdfUrl === url && openingPdfUrl === url && (Date.now() - openingPdfAt) < 1500) {
       return;
     }
     openingPdfUrl = url;
@@ -2002,6 +2000,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     if (actualUrl.startsWith("/")) {
       actualUrl = "https://arxiv.org" + actualUrl;
     }
+    if (zbDocuments?.openURL(doc.defaultView, actualUrl)) return;
     if (zbIsPdfUrl(actualUrl)) {
       placeBrowser(browser, true);
       openPdf(actualUrl);
@@ -2011,6 +2010,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     closePdfViewer(false);
     placeBrowser(browser, true);
     hideWelcome();
+    updatePageActions();
     urlInput.value = actualUrl;
     let tab = currentTab();
     let replaceHistory = !!(tab && tab._zbFresh);
@@ -2082,6 +2082,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   }
 
   function reloadCurrent() {
+    if (currentTab()?.homeOpen) return;
     if (isPdfOpen() && currentPdfUrl) {
       let url = currentPdfUrl;
       currentPdfUrl = null;
@@ -2103,6 +2104,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   }
 
   function getCleanCurrentUrl() {
+    if (currentTab()?.homeOpen) return "about:blank";
     if (currentPdfUrl) {
       return currentPdfUrl;
     }
@@ -2135,8 +2137,12 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     const urlPattern = /^(https?:\/\/)?([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(:\d+)?(\/.*)?$/i;
     const localhostPattern = /^(https?:\/\/)?localhost(:\d+)?(\/.*)?$/i;
     let targetUrl = "";
-    if (input.startsWith("http://") || input.startsWith("https://") || input.startsWith("file://")) {
+    if (/^(?:https?|file):\/\//i.test(input)) {
       targetUrl = input;
+    } else if (/^(?:doi:\s*)?10\.\d{4,9}\/\S+$/i.test(input)) {
+      targetUrl = "https://doi.org/" + input.replace(/^doi:\s*/i, "").replace(/#/g, "%23").replace(/\?/g, "%3F");
+    } else if (/^(?:arxiv:\s*)?(?:\d{4}\.\d{4,5}|[a-z][a-z.-]*\/\d{7})(?:v\d+)?$/i.test(input)) {
+      targetUrl = "https://arxiv.org/abs/" + input.replace(/^arxiv:\s*/i, "");
     } else if (urlPattern.test(input) || localhostPattern.test(input)) {
       targetUrl = "https://" + input;
     } else {
@@ -2147,14 +2153,12 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   }
 
   let progressTimer = null;
+  let progressFade = null;
   function startProgress(reset) {
-    if (reset) {
-      progressBar.style.transition = "none";
-      progressBar.style.width = "8%";
-      progressBar.style.opacity = "1";
-      progressBar.offsetHeight;
-      progressBar.style.transition = "width 0.12s linear, opacity 0.2s ease";
-    }
+    clearTimeout(progressFade);
+    btnStop.hidden = false;
+    btnReload.hidden = true;
+    if (reset) progressBar.style.width = "8%";
     progressBar.style.opacity = "1";
     if (progressTimer) {
       clearTimeout(progressTimer);
@@ -2163,6 +2167,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   }
 
   function updateProgress(percent) {
+    if (!progressTimer) return;
     progressBar.style.opacity = "1";
     progressBar.style.width = Math.max(8, Math.min(92, percent)) + "%";
   }
@@ -2172,8 +2177,12 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
       clearTimeout(progressTimer);
       progressTimer = null;
     }
+    btnStop.hidden = true;
+    btnReload.hidden = false;
+    clearTimeout(progressFade);
+    if (progressBar.style.opacity !== "1") return;
     progressBar.style.width = "100%";
-    setTimeout(() => {
+    progressFade = setTimeout(() => {
       progressBar.style.opacity = "0";
       progressBar.style.width = "0%";
     }, 180);
@@ -2195,6 +2204,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
         } catch (e) {}
         // Keep a stale history entry from becoming the visible page or the
         // address-bar value while the requested document is still loading.
+        if (!tab || (tab.homeOpen && !tab.popupPending && !tab.expectedUrl && spec !== "about:blank")) return;
         if (locationIgnored(tab, spec, original)) {
           if (b === browser && /^https?:/i.test(spec || "")) coverNavigation();
           return;
@@ -2258,7 +2268,10 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
         if (!(isNetwork || isWindow)) {
           return;
         }
+        const loadingTab = tabs.find(t => t.browser === b);
+        if (!loadingTab) return;
         if (aStateFlags & nsIWebProgressListener.STATE_START) {
+          loadingTab.loading = !loadingTab.homeOpen;
           prepareContentBrowser(b);
           try { b.docShellIsActive = true; } catch (e) {}
           let requestSpec = "";
@@ -2290,7 +2303,9 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
             }
           }
         }
-        if ((aStateFlags & nsIWebProgressListener.STATE_STOP) && b === browser) {
+        if (aStateFlags & nsIWebProgressListener.STATE_STOP) {
+          loadingTab.loading = false;
+          if (b !== browser) return;
           let spec = "";
           let original = "";
           try {
@@ -2299,10 +2314,12 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
             original = (channel && channel.originalURI && channel.originalURI.spec) || "";
           } catch (e) {}
           let tab = tabs.find(t => t.browser === b);
-          if (!locationIgnored(tab, spec, original)) {
-            if (tab) tab.expectedUrl = "";
-            uncoverNavigation();
+          if (locationIgnored(tab, spec, original)) {
+            loadingTab.loading = true;
+            return;
           }
+          if (tab) tab.expectedUrl = "";
+          uncoverNavigation();
           stopProgress();
           openingPdfUrl = null;
           openingPdfAt = 0;
@@ -2383,13 +2400,16 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     try {
       b.setAttribute("messagemanagergroup", "zotero-browser");
     } catch (e) {}
+    // Gecko stores weak references to progress listeners. Keep this one for the life of the tab.
+    const progressListener = makeProgressListener(b);
+    b._zbProgressListener = progressListener;
     let flags = Ci.nsIWebProgress.NOTIFY_ALL;
     try {
-      b.addProgressListener(makeProgressListener(b), flags);
+      b.addProgressListener(progressListener, flags);
     } catch (e) {
       try {
         b.addProgressListener(
-          makeProgressListener(b),
+          progressListener,
           Ci.nsIWebProgress.NOTIFY_STATE_NETWORK |
           Ci.nsIWebProgress.NOTIFY_LOCATION |
           Ci.nsIWebProgress.NOTIFY_PROGRESS
@@ -2414,15 +2434,39 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     try {
       b.addEventListener("pagetitlechanged", () => {
         let tab = tabs.find(t => t.browser === b);
-        if (!tab) {
-          return;
-        }
+        if (!tab || tab.homeOpen || tab.pdfOpen) return;
         try {
           tab.title = b.contentTitle || tab.url || "新标签页";
         } catch (e) {}
         renderTabBar();
       });
     } catch (e) {}
+  }
+
+  function detachBrowserEngine(b) {
+    try {
+      if (b._zbProgressListener) b.removeProgressListener(b._zbProgressListener);
+    } catch (_) {}
+    b._zbProgressListener = null;
+    try {
+      if (wrapper._zbPopupHandler) {
+        b.removeEventListener("DOMPopupBlocked", wrapper._zbPopupHandler, true);
+      }
+      if (b.messageManager) {
+        if (b._zbLegacyFrameMessageListener) {
+          b.messageManager.removeMessageListener("zb-navigate", b._zbLegacyFrameMessageListener);
+        }
+        if (b._zbLegacyFrameSelectionListener) {
+          b.messageManager.removeMessageListener("zb-selection", b._zbLegacyFrameSelectionListener);
+        }
+        if (b._zbLegacyPageZoomListener) {
+          b.messageManager.removeMessageListener("zb-page-zoom", b._zbLegacyPageZoomListener);
+        }
+        if (b._zbLegacyFrameZoomListener) {
+          b.messageManager.removeMessageListener("zb-pdf-zoomstate", b._zbLegacyFrameZoomListener);
+        }
+      }
+    } catch (_) {}
   }
 
   function currentTab() {
@@ -2462,58 +2506,86 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     tab.pdfBuffer = lastPdfBuffer;
     tab.pdfClosedUrl = lastClosedPdfUrl;
     try {
-      if (!tab.pdfOpen && browser) {
+      if (!tab.homeOpen && !tab.pdfOpen && !tab.expectedUrl && browser) {
         tab.url = (browser.currentURI && browser.currentURI.spec) || tab.url;
         tab.title = browser.contentTitle || tab.title;
       }
     } catch (e) {}
   }
 
-  function renderTabBar() {
-    if (!tabList) {
-      return;
-    }
-    tabList.innerHTML = "";
-    tabs.forEach((t) => {
-      let chip = doc.createElement("div");
-      let active = t.id === activeTabId;
-      chip.className = "zb-tab" + (active ? " zb-tab-active" : "");
-      chip.style.cssText = `
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        max-width: 168px;
-        min-width: 72px;
-        padding: 4px 6px;
-        cursor: pointer;
-        border: 1px solid var(--material-border, #d1d5db);
-        border-bottom: none;
-        border-radius: 6px 6px 0 0;
-        background: ${active ? "var(--material-sidepane, #ffffff)" : "transparent"};
-        font-size: 11px;
-        flex-shrink: 0;
-      `;
-      let label = doc.createElement("span");
-      let name = t.title || t.url || "新标签页";
-      if (name.length > 22) {
-        name = name.substring(0, 20) + "…";
-      }
-      label.textContent = (t.pdfOpen ? "📄 " : "") + name;
-      label.title = t.url || "";
-      label.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;";
-      chip.addEventListener("click", () => activateTab(t.id));
-      let x = doc.createElement("span");
-      x.textContent = "×";
-      x.title = "关闭标签页";
-      x.style.cssText = "color:#888;font-weight:bold;padding:0 2px;";
-      x.addEventListener("click", (e) => {
-        e.stopPropagation();
-        closeTab(t.id);
-      });
-      chip.appendChild(label);
-      chip.appendChild(x);
-      tabList.appendChild(chip);
+  function createTabChip(tab) {
+    const chip = el("div", "", { className: "zb-tab" });
+    chip.setAttribute("role", "tab");
+    const label = el("span", "", { className: "zb-tab-label" });
+    const close = createBtn(svgIcon(ICONS.stop, 12), "关闭标签页", event => {
+      event.stopPropagation();
+      closeTab(tab.id);
     });
+    close.tabIndex = -1;
+    chip.append(label, close);
+    chip.addEventListener("click", () => activateTab(tab.id));
+    chip.addEventListener("auxclick", event => {
+      if (event.button === 1) {
+        event.preventDefault();
+        closeTab(tab.id);
+      }
+    });
+    chip.addEventListener("keydown", event => {
+      if (event.target !== chip || event.altKey || event.ctrlKey || event.metaKey) return;
+      const index = tabs.indexOf(tab);
+      const destinations = {
+        ArrowRight: (index + 1) % tabs.length,
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        Home: 0, End: tabs.length - 1, Enter: index, " ": index
+      };
+      if (event.key === "Delete") closeTab(tab.id);
+      else if (Object.hasOwn(destinations, event.key)) activateTab(tabs[destinations[event.key]].id);
+      else return;
+      event.preventDefault();
+      currentTab().chip.focus();
+    });
+    tabList.appendChild(chip);
+    return chip;
+  }
+
+  function renderTabBar() {
+    updatePageActions();
+    for (const tab of tabs) {
+      const chip = tab.chip || (tab.chip = createTabChip(tab));
+      const active = tab.id === activeTabId;
+      const name = (tab.pdfOpen ? "PDF · " : "") + (tab.title || tab.url || "新标签页");
+      if (chip.firstChild.textContent !== name) {
+        chip.firstChild.textContent = name;
+        chip.setAttribute("aria-label", name);
+        chip.lastChild.setAttribute("aria-label", "关闭 " + name);
+      }
+      if (chip.title !== tab.url) chip.title = tab.url;
+      if (chip.getAttribute("aria-selected") !== String(active)) {
+        chip.setAttribute("aria-selected", String(active));
+        chip.tabIndex = active ? 0 : -1;
+        if (active) doc.defaultView.requestAnimationFrame(() => {
+          if (chip.isConnected && tab.id === activeTabId) {
+            chip.scrollIntoView({ block: "nearest", inline: "nearest" });
+          }
+        });
+      }
+    }
+  }
+
+  // Only keep addresses for this window. Never retain closed browsers or PDF buffers.
+  function rememberClosedTab(tab) {
+    if (tab.homeOpen) return;
+    const url = tab.pdfUrl || tab.expectedUrl || tab.url;
+    if (!/^https?:\/\//i.test(url)) return;
+    closedTabs.push(url);
+    if (closedTabs.length > 10) closedTabs.shift();
+    btnRestore.hidden = false;
+  }
+
+  function reopenClosedTab() {
+    const url = closedTabs.pop();
+    btnRestore.hidden = !closedTabs.length;
+    if (url) addTab(url);
   }
 
   function activateTab(id, opts = {}) {
@@ -2521,21 +2593,28 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     if (!tab) {
       return;
     }
-    if (!opts.skipSnapshot && activeTabId != null && activeTabId !== id) {
-      snapshotActiveTabPdf();
+    if (activeTabId === id) return;
+    const previous = currentTab();
+    if (!opts.skipSnapshot && previous) snapshotActiveTabPdf();
+    if (previous) {
+      previous.homeQuery = homeSearch.input.value;
+      previous.homeScroll = welcomeView.scrollTop;
+      placeBrowser(previous.browser, false);
     }
+    stopProgress();
+    closeSiteEditor();
     activeTabId = tab.id;
     browser = tab.browser;
     uncoverNavigation();
     welcomeView.firstElementChild.style.zoom = String(tab.pageZoom || 1);
-    tabs.forEach((t) => {
-      placeBrowser(t.browser, t.id === tab.id);
-    });
+    placeBrowser(browser, true);
+    homeSearch.input.value = tab.homeQuery || "";
+    if (tab.loading) startProgress(true);
     currentPdfUrl = tab.pdfUrl || null;
     updateCiteURL(tab.pdfUrl || tab.url || "");
     lastPdfBuffer = tab.pdfBuffer || null;
     lastClosedPdfUrl = tab.pdfClosedUrl || null;
-    urlInput.value = tab.pdfUrl || tab.url || "";
+    urlInput.value = tab.homeOpen ? "" : tab.pdfUrl || tab.expectedUrl || tab.url || "";
     if (tab.pdfOpen && tab.pdfUrl) {
       welcomeView.style.display = "none";
       pdfFrame.style.display = "none";
@@ -2544,12 +2623,10 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     } else {
       pdfFrame.style.display = "none";
       pdfFallback.style.display = "none";
-      if (tab.homeOpen || !tab.url || tab.url === "about:blank") {
+      if (tab.homeOpen || (!tab.expectedUrl && (!tab.url || tab.url === "about:blank"))) {
         renderHomeSites();
-        try {
-          viewport.appendChild(welcomeView);
-        } catch (e) {}
         welcomeView.style.display = "flex";
+        welcomeView.scrollTop = tab.homeScroll || 0;
       } else {
         welcomeView.style.display = "none";
       }
@@ -2571,6 +2648,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   function addTab(url, opts = {}) {
     let target = url || "about:blank";
+    if (!opts.reuseBrowser && !opts.deferLoad && zbDocuments?.openURL(doc.defaultView, target)) return null;
     let wantsHome = opts.showHome === true ||
       (opts.showHome !== false && (!url || target === "about:blank"));
     if (opts.reuseBrowser) {
@@ -2592,10 +2670,8 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
       activeTabId = tab.id;
       browser = tab.browser;
       placeBrowser(tab.browser, true);
-      renderTabBar();
-      if (wantsHome) {
-        showWelcome();
-      }
+      if (wantsHome) showWelcome();
+      else renderTabBar();
       return tab;
     }
     snapshotActiveTabPdf();
@@ -2614,7 +2690,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     let tab = {
       id: nextTabId++,
       browser: b,
-      title: opts.title || "新标签页",
+      title: opts.title || (wantsHome ? "主页" : "新标签页"),
       url: target,
       pdfUrl: "",
       pdfOpen: false,
@@ -2657,44 +2733,39 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     }
     activateTab(tab.id, { skipSnapshot: true });
     if (wantsHome) {
-      showWelcome();
+      homeSearch.input.focus();
     } else if (zbIsPdfUrl(target)) {
       openPdf(target);
     } else {
       navigate(target);
     }
-    renderTabBar();
     return tab;
   }
 
   function closeTab(id) {
-    if (tabs.length <= 1) {
+    const idx = tabs.findIndex(t => t.id === id);
+    if (idx < 0) return;
+    const tab = tabs[idx];
+    rememberClosedTab(tab);
+    if (tabs.length === 1) {
       showWelcome();
-      let only = tabs[0];
-      if (only) {
-        only.title = "主页";
-        only.url = "about:blank";
-        renderTabBar();
-      }
+      homeSearch.input.focus();
       return;
     }
-    let idx = tabs.findIndex(t => t.id === id);
-    if (idx < 0) {
-      return;
-    }
-    let tab = tabs[idx];
     if (activeTabId === id) {
       let next = tabs[idx === tabs.length - 1 ? idx - 1 : idx + 1];
       // Show the remaining page before stopping this one. stop() otherwise
       // paints an older history entry in the viewport that is about to close.
       activateTab(next.id, { skipSnapshot: true });
     }
+    detachBrowserEngine(tab.browser);
     try {
       tab.browser.stop();
     } catch (e) {}
     try {
       tab.browser.remove();
     } catch (e) {}
+    tab.chip?.remove();
     tabs.splice(idx, 1);
     renderTabBar();
   }
@@ -2703,13 +2774,13 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   const PREF_BOOKMARKS = "extensions.zotero-browser.bookmarks";
   function loadBookmarks() {
-    let list = [{ name: "📑 arXiv", url: "https://arxiv.org" }];
+    let list = [{ name: "arXiv", url: "https://arxiv.org" }];
     try {
       let json = Zotero.Prefs.get(PREF_BOOKMARKS, true);
       if (json) {
         let parsed = JSON.parse(json);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          list = parsed;
+        if (Array.isArray(parsed)) {
+          list = parsed.filter(item => item?.name && /^(?:https?|file):\/\//i.test(item.url));
         }
       }
     } catch (e) {}
@@ -2723,47 +2794,30 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   }
 
   function renderBookmarks() {
-    bookmarksBar.innerHTML = "";
-    let list = loadBookmarks();
-    list.forEach((bm, idx) => {
-      let chip = doc.createElement("div");
-      chip.style.cssText = `
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
-        padding: 2px 6px;
-        background: var(--material-sidepane, #ffffff);
-        border: 1px solid var(--material-border, #d1d5db);
-        border-radius: 4px;
-        font-size: 11px;
-        cursor: pointer;
-        user-select: none;
-      `;
-      let titleSpan = doc.createElement("span");
-      titleSpan.textContent = bm.name;
-      titleSpan.title = bm.url;
-      titleSpan.addEventListener("click", (e) => {
-        if (e.metaKey || e.ctrlKey || e.button === 1) {
-          addTab(bm.url);
-        } else {
-          navigate(bm.url);
-        }
-      });
-      let delBtn = doc.createElement("span");
-      delBtn.textContent = "×";
-      delBtn.title = "删除此书签";
-      delBtn.style.cssText = "color:#888;font-weight:bold;font-size:12px;margin-left:2px;cursor:pointer;";
-      delBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        list.splice(idx, 1);
-        saveBookmarks(list);
+    const list = loadBookmarks();
+    const fragment = doc.createDocumentFragment();
+    list.forEach((bm, index) => {
+      const chip = el("div", "", { className: "zb-bookmark" });
+      const link = el("button", "", { type: "button", text: bm.name, title: bm.url });
+      bindShortcutLink(link, bm.url);
+      const remove = createBtn(svgIcon(ICONS.stop, 11), "移除书签 " + bm.name, () => {
+        const latest = loadBookmarks();
+        const found = findSite(latest, bm);
+        if (found < 0) return;
+        latest.splice(found, 1);
+        saveBookmarks(latest);
         renderBookmarks();
-        showToast("已删除书签", "info");
+        showToast("已移除书签", "info", () => {
+          const current = loadBookmarks();
+          if (!current.some(item => item.url === bm.url)) current.splice(index, 0, bm);
+          saveBookmarks(current);
+          renderBookmarks();
+        });
       });
-      chip.appendChild(titleSpan);
-      chip.appendChild(delBtn);
-      bookmarksBar.appendChild(chip);
+      chip.append(link, remove);
+      fragment.appendChild(chip);
     });
+    bookmarksBar.replaceChildren(fragment);
   }
 
   function addCurrentBookmark() {
@@ -2772,13 +2826,10 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
       showToast("请先打开网页再收藏", "error");
       return;
     }
-    let title = browser.contentTitle || currentTargetUrl;
-    if (title.length > 20) {
-      title = title.substring(0, 18) + "...";
-    }
+    const title = browser.contentTitle || currentTargetUrl;
     let list = loadBookmarks();
     if (!list.some(b => b.url === currentTargetUrl)) {
-      list.push({ name: `⭐ ${title}`, url: currentTargetUrl });
+      list.push({ name: title, url: currentTargetUrl });
       saveBookmarks(list);
       renderBookmarks();
       showToast(`已收藏：「${title}」`, "success");
@@ -2787,7 +2838,15 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     }
   }
 
-  let cookieModal = doc.createElement("div");
+  function createPanel(label) {
+    const panel = el("div", "", { className: "zb-panel" });
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", label);
+    return panel;
+  }
+
+  const cookieModal = createPanel("导入 Cookie");
+  cookieModal.classList.add("zb-cookie-panel");
   cookieModal.style.cssText = `
     position: absolute;
     top: 55px;
@@ -2809,7 +2868,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   let cookieModalHeader = doc.createElement("div");
   cookieModalHeader.style.cssText = "display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--material-border, #e5e7eb); padding-bottom: 8px;";
   let cookieTitle = doc.createElement("div");
-  cookieTitle.innerHTML = "<strong style='font-size: 13px;'>🍪 Cookie 导入与跨浏览器登录同步指南</strong>";
+  cookieTitle.innerHTML = "<strong style='font-size: 13px;'>导入 Cookie</strong>";
   let cookieCloseBtn = createBtn("✕ 关闭", "关闭面板", () => {
     cookieModal.style.display = "none";
   });
@@ -3640,6 +3699,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   }
 
   function toggleCookieModal() {
+    if (saveModal.style.display === "flex") saveCancelBtn.click();
     let isOpen = cookieModal.style.display === "flex";
     if (isOpen) {
       cookieModal.style.display = "none";
@@ -3806,7 +3866,8 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     return node;
   }
 
-  let saveModal = el("div", `
+  const saveModal = createPanel("选择保存位置");
+  saveModal.style.cssText = `
     position: absolute;
     top: 52px;
     left: 8px;
@@ -3822,12 +3883,12 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     display: none;
     flex-direction: column;
     gap: 8px;
-  `);
+  `;
   let saveHeader = el("div", "display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--material-border,#e5e7eb);");
   saveHeader.appendChild(el("strong", "font-size:13px;", { text: "保存到哪个文件夹？" }));
   let saveCancelBtn = el("button", "height:24px;padding:0 8px;border:1px solid var(--material-border,#d1d5db);border-radius:4px;background:transparent;cursor:pointer;", { text: "取消" });
   saveHeader.appendChild(saveCancelBtn);
-  let saveLibraryLabel = el("div", "font-size:11px;color:#4b5563;", { text: "文库" });
+  let saveLibraryLabel = el("label", "font-size:11px;color:var(--zb-muted);", { text: "文库" });
   let saveLibrarySelect = el("select", "width:100%;margin-top:4px;height:26px;border:1px solid var(--material-border,#d1d5db);border-radius:4px;");
   saveLibraryLabel.appendChild(saveLibrarySelect);
   let saveTree = el("div", "flex:1;min-height:160px;max-height:42vh;overflow:auto;border:1px solid var(--material-border,#e5e7eb);border-radius:6px;padding:4px;");
@@ -3835,6 +3896,10 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   saveConfirmBtn.classList.add("zb-btn-primary");
   saveModal.appendChild(saveHeader);
   saveModal.appendChild(saveLibraryLabel);
+  const saveSearch = el("input", "height:30px;padding:0 8px;", { type: "text", placeholder: "搜索分类名称或路径" });
+  saveSearch.setAttribute("aria-label", saveSearch.placeholder);
+  saveTree.className = "zb-collection-list";
+  saveModal.appendChild(saveSearch);
   saveModal.appendChild(saveTree);
   saveModal.appendChild(saveConfirmBtn);
 
@@ -3850,15 +3915,16 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   function flattenCollections(libraryID) {
     let rows = [];
-    function walk(cols, depth) {
+    function walk(cols, depth, parentPath = "") {
       for (let col of cols || []) {
-        rows.push({ id: col.id, name: col.name, depth, collection: col });
+        const path = parentPath ? parentPath + " / " + col.name : col.name;
+        rows.push({ id: col.id, name: col.name, depth, collection: col, path });
         let children = [];
         try {
           children = col.getChildCollections() || [];
         } catch (e) {}
         if (children.length) {
-          walk(children, depth + 1);
+          walk(children, depth + 1, path);
         }
       }
     }
@@ -3898,9 +3964,18 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
       let libraries = [];
       try {
-        libraries = Zotero.Libraries.getAll().filter(l => !l.libraryType || l.libraryType === "user" || l.libraryType === "group");
+        libraries = Zotero.Libraries.getAll().filter(l => l.editable !== false && (!l.libraryType || l.libraryType === "user" || l.libraryType === "group"));
       } catch (e) {
         libraries = [{ libraryID: Zotero.Libraries.userLibraryID, name: "我的文库" }];
+      }
+      if (!libraries.length) {
+        showToast("没有可写入的文库", "error");
+        resolve({ cancelled: true });
+        return;
+      }
+      if (!libraries.some(lib => (lib.libraryID || lib.id) === selected.libraryID)) {
+        selected.libraryID = libraries[0].libraryID || libraries[0].id;
+        selected.collection = null;
       }
       while (saveLibrarySelect.firstChild) {
         saveLibrarySelect.removeChild(saveLibrarySelect.firstChild);
@@ -3916,43 +3991,53 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
         saveLibrarySelect.appendChild(opt);
       });
 
-      function paintTree() {
-        while (saveTree.firstChild) {
-          saveTree.removeChild(saveTree.firstChild);
-        }
-        let root = doc.createElement("div");
-        let rootOn = !selected.collection;
-        root.style.cssText = `padding:6px 8px;cursor:pointer;border-radius:4px;margin:2px;${rootOn ? "background:#dbeafe;" : ""}`;
-        root.textContent = "📂 " + getLibraryName(selected.libraryID) + "（根目录）";
-        root.addEventListener("click", () => {
-          selected.collection = null;
-          paintTree();
-        });
-        saveTree.appendChild(root);
-        flattenCollections(selected.libraryID).forEach((row) => {
-          let item = doc.createElement("div");
-          let on = selected.collection && selected.collection.id === row.id;
-          item.style.cssText = `padding:5px 8px;padding-left:${12 + row.depth * 14}px;cursor:pointer;border-radius:4px;margin:1px 2px;${on ? "background:#dbeafe;" : ""}`;
-          item.textContent = "📁 " + row.name;
-          item.title = row.name;
-          item.addEventListener("click", () => {
-            selected.collection = row.collection;
-            paintTree();
+      let rows = [];
+      function filterTree() {
+        const query = saveSearch.value.trim().toLowerCase();
+        const fragment = doc.createDocumentFragment();
+        let active = null;
+        for (const row of rows) {
+          if (query && !row.path.toLowerCase().includes(query)) continue;
+          const item = el("button", "", {
+            type: "button", text: query ? row.path : row.name, title: row.path
           });
-          saveTree.appendChild(item);
-        });
+          item.style.paddingLeft = (query ? 8 : 8 + Math.min(6, row.depth) * 13) + "px";
+          const on = row.collection?.id === selected.collection?.id;
+          item.setAttribute("aria-pressed", String(on));
+          if (on) active = item;
+          item.addEventListener("click", () => {
+            active?.setAttribute("aria-pressed", "false");
+            active = item;
+            item.setAttribute("aria-pressed", "true");
+            selected.collection = row.collection;
+            saveConfirmBtn.disabled = false;
+          });
+          fragment.appendChild(item);
+        }
+        if (!fragment.firstChild) fragment.appendChild(el("div", "padding:12px;", { text: "没有匹配的分类" }));
+        saveConfirmBtn.disabled = !active;
+        saveTree.replaceChildren(fragment);
+        if (active) active.scrollIntoView({ block: "nearest" });
+        else saveTree.scrollTop = 0;
       }
-
+      function loadTree() {
+        saveSearch.value = "";
+        const root = getLibraryName(selected.libraryID) + "（根目录）";
+        rows = [{ name: root, path: root, collection: null, depth: 0 }, ...flattenCollections(selected.libraryID)];
+        filterTree();
+      }
       saveLibrarySelect.onchange = () => {
         selected.libraryID = parseInt(saveLibrarySelect.value, 10);
         selected.collection = null;
-        paintTree();
+        loadTree();
       };
-      paintTree();
-      try {
-        cookieModal.style.display = "none";
-      } catch (e) {}
+      saveSearch.oninput = filterTree;
+      cookieModal.style.display = "none";
+      if (themeMenu) themeMenu.style.display = "none";
+      closeSettingsPanel();
       saveModal.style.display = "flex";
+      loadTree();
+      saveSearch.focus();
 
       let done = false;
       function finish(result) {
@@ -3961,6 +4046,10 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
         }
         done = true;
         saveModal.style.display = "none";
+        saveTree.replaceChildren();
+        saveSearch.oninput = saveLibrarySelect.onchange = null;
+        saveCancelBtn.onclick = saveConfirmBtn.onclick = null;
+        if (saveModal.contains(doc.activeElement)) wrapper.focus();
         resolve(result);
       }
       saveCancelBtn.onclick = () => finish({ cancelled: true });
@@ -3990,7 +4079,9 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
         choice = await chooseSaveLocation(pane.libraryID, pane.selectedCol);
       } catch (e) {
         dump("[Zotero Browser] chooseSaveLocation: " + e + "\n");
-        choice = { cancelled: false, libraryID: pane.libraryID, collection: pane.selectedCol };
+        saveModal.style.display = "none";
+        showToast("无法打开保存位置，请重新选择文库", "error");
+        return;
       }
       if (!choice || choice.cancelled) {
         return;
@@ -4283,33 +4374,27 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     }
   }
 
-  let toastBox = doc.createElement("div");
-  toastBox.style.cssText = `
-    position: absolute;
-    bottom: 12px;
-    right: 12px;
-    padding: 6px 12px;
-    border-radius: 4px;
-    background: #1e1e24;
-    color: #ffffff;
-    font-size: 11px;
-    font-weight: 500;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-    z-index: 99999;
-  `;
+  const toastBox = el("div", "", { className: "zb-toast" });
+  toastBox.setAttribute("role", "status");
+  const toastText = el("span");
+  const undoButton = el("button", "", { type: "button", text: "撤销", hidden: true });
+  toastBox.append(toastText, undoButton);
   let toastTimer = null;
-  function showToast(msg, type) {
-    toastBox.textContent = msg;
-    toastBox.style.backgroundColor = type === "error" ? "#ef4444" : type === "success" ? "#10b981" : "#1e1e24";
-    toastBox.style.opacity = "1";
-    if (toastTimer) {
-      clearTimeout(toastTimer);
-    }
-    toastTimer = setTimeout(() => {
-      toastBox.style.opacity = "0";
-    }, 3500);
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastBox.classList.remove("zb-visible");
+    undoButton.onclick = null;
+    undoButton.hidden = true;
+  }
+  function showToast(msg, type, undo) {
+    if (wrapper._zbDisposed) return;
+    clearTimeout(toastTimer);
+    toastText.textContent = msg;
+    toastBox.setAttribute("data-type", type || "info");
+    toastBox.classList.add("zb-visible");
+    undoButton.hidden = !undo;
+    undoButton.onclick = undo ? () => { hideToast(); undo(); } : null;
+    toastTimer = setTimeout(hideToast, undo || type === "error" ? 5500 : 2300);
   }
 
   // ---- 人机验证提示条：页面被 Cloudflare 等验证卡住时给出可操作的出口 ----
@@ -4365,17 +4450,8 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   }
 
   function updateToolbarsVisibility() {
-    if (toolbarsVisible) {
-      toolbar.style.display = "flex";
-      actionBar.style.display = "flex";
-      bookmarksBar.style.display = "flex";
-      btnToggleToolbars.innerHTML = svgIcon(ICONS.chevronUp, 13);
-    } else {
-      toolbar.style.display = "none";
-      actionBar.style.display = "none";
-      bookmarksBar.style.display = "none";
-      btnToggleToolbars.innerHTML = svgIcon(ICONS.chevronDown, 13);
-    }
+    toolbar.hidden = tools.hidden = !toolbarsVisible;
+    btnToggleToolbars.innerHTML = svgIcon(toolbarsVisible ? ICONS.chevronUp : ICONS.chevronDown, 13);
     updateToolbarToggleTooltip();
   }
 
@@ -4393,6 +4469,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     focusUrl: "Mod+L",
     newTab: "Mod+T",
     closeTab: "Mod+W",
+    reopenTab: "Mod+Shift+T",
     reload: "Mod+R",
     saveToZotero: "Mod+S"
   };
@@ -4402,6 +4479,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     focusUrl: "聚焦地址栏",
     newTab: "新建标签页",
     closeTab: "关闭当前标签页",
+    reopenTab: "重新打开关闭的标签页",
     reload: "刷新当前页",
     saveToZotero: "保存当前页到 Zotero"
   };
@@ -4494,16 +4572,24 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
       urlInput.select();
     } else if (id === "newTab") {
       addTab("about:blank", { showHome: true });
+    } else if (id === "reopenTab") {
+      reopenClosedTab();
     } else if (id === "closeTab") {
       closeTab(activeTabId);
     } else if (id === "reload") {
       reloadCurrent();
     } else if (id === "saveToZotero") {
-      saveCurrentPageToZotero(false);
+      requestPageSave(false);
     }
   }
 
   function updateToolbarToggleTooltip() {
+    btnToggleToolbars.setAttribute("aria-expanded", String(toolbarsVisible));
+    btnToggleToolbars.setAttribute("aria-label", toolbarsVisible ? "收起工具栏" : "展开工具栏");
+    for (const [button, label, key] of [[btnNewTab, "新建标签页", "newTab"], [btnRestore, "重新打开关闭的标签页", "reopenTab"]]) {
+      button.title = label + (shortcutMap[key] ? " (" + comboLabel(shortcutMap[key]) + ")" : "");
+      button.setAttribute("aria-label", label);
+    }
     try {
       btnToggleToolbars.title = (toolbarsVisible ? "收起工具栏" : "展开工具栏") +
         "（快捷键 " + comboLabel(shortcutMap.toggleToolbars) + "，可在 ⚙ 设置中修改）";
@@ -4513,6 +4599,19 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   /* ---------- 设置面板（自定义快捷键） ---------- */
   let settingsPanel = null;
+  let recordingHandler = null;
+  function cancelRecording() {
+    if (!recordingHandler) return;
+    doc.removeEventListener("keydown", recordingHandler, true);
+    doc.defaultView.__zbRecordingShortcut = false;
+    recordingHandler = null;
+    recordingShortcut = null;
+  }
+  registerDispose(cancelRecording);
+  function closeSettingsPanel() {
+    cancelRecording();
+    if (settingsPanel) settingsPanel.style.display = "none";
+  }
 
   function renderSettingsRows() {
     if (!settingsPanel) {
@@ -4559,12 +4658,8 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
           if (e.key === "Control" || e.key === "Meta" || e.key === "Alt" || e.key === "Shift") {
             return;
           }
-          doc.removeEventListener("keydown", onKey, true);
-          try {
-            doc.defaultView.__zbRecordingShortcut = false;
-          } catch (err) {}
-          let done = recordingShortcut;
-          recordingShortcut = null;
+          const done = recordingShortcut;
+          cancelRecording();
           if (e.key !== "Escape") {
             let combo = comboFromEvent(e);
             if (combo) {
@@ -4582,6 +4677,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
           }
           renderSettingsRows();
         };
+        recordingHandler = onKey;
         doc.addEventListener("keydown", onKey, true);
       });
       row.appendChild(label);
@@ -4592,11 +4688,11 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   function toggleSettingsPanel() {
     if (settingsPanel && settingsPanel.style.display === "flex") {
-      settingsPanel.style.display = "none";
+      closeSettingsPanel();
       return;
     }
     if (!settingsPanel) {
-      settingsPanel = doc.createElement("div");
+      settingsPanel = createPanel("浏览器设置");
       settingsPanel.style.cssText = `
         position: absolute;
         top: 32px;
@@ -4613,9 +4709,16 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
       `;
       let caption = doc.createElement("div");
-      caption.textContent = "自定义快捷键（点击右侧按键后按下新组合）";
+      caption.textContent = "浏览器设置";
       caption.style.cssText = "font-size:11px;font-weight:600;color:var(--fill-secondary, #7a7263);padding:0 2px 4px;";
-      settingsPanel.appendChild(caption);
+      const header = el("div", "display:flex;justify-content:space-between;align-items:center;");
+      caption.style.fontSize = "14px";
+      const close = createBtn(svgIcon(ICONS.stop), "关闭设置", () => {
+        closeSettingsPanel();
+        btnSettings.focus();
+      });
+      header.append(caption, close);
+      settingsPanel.appendChild(header);
       // 划词翻译开关（默认关闭，带记忆）
       let transRow = doc.createElement("label");
       transRow.style.cssText = "display:flex;align-items:center;gap:8px;padding:4px 2px 6px;font-size:12px;color:var(--fill-primary, #212529);cursor:pointer;border-bottom:1px dashed var(--material-border, #d1d5db);margin-bottom:4px;";
@@ -4633,12 +4736,14 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
       transRow.appendChild(doc.createTextNode("划词翻译（选中英文自动弹出译文）"));
       settingsPanel.appendChild(transRow);
       let list = doc.createElement("div");
+      settingsPanel.appendChild(el("strong", "margin:6px 0;", { text: "快捷键" }));
       list.id = "zb-settings-list";
       settingsPanel.appendChild(list);
       let resetBtn = doc.createElement("button");
       resetBtn.textContent = "恢复默认快捷键";
       resetBtn.style.cssText = "margin-top:4px;padding:3px 10px;font-size:11px;border-radius:6px;cursor:pointer;border:1px solid var(--material-border, #d1d5db);background:var(--zb-btn-bg, #ffffff);color:var(--fill-primary, #212529);";
       resetBtn.addEventListener("click", () => {
+        cancelRecording();
         shortcutMap = Object.assign({}, SHORTCUT_DEFAULTS);
         saveShortcuts(shortcutMap);
         updateToolbarToggleTooltip();
@@ -4648,8 +4753,11 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
       settingsPanel.appendChild(resetBtn);
       wrapper.appendChild(settingsPanel);
     }
+    if (saveModal.style.display === "flex") saveCancelBtn.click();
+    cookieModal.style.display = "none";
     renderSettingsRows();
     settingsPanel.style.display = "flex";
+    settingsPanel.querySelector("button").focus();
   }
 
   // 点击设置面板外部时收起（与皮肤菜单一致）。
@@ -4657,14 +4765,14 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
     if (settingsPanel && settingsPanel.style.display === "flex" &&
         !settingsPanel.contains(e.target) && e.target !== btnSettings &&
         !btnSettings.contains(e.target)) {
-      settingsPanel.style.display = "none";
+      closeSettingsPanel();
     }
   };
   doc.addEventListener("click", settingsOutsideClick, true);
   registerDispose(() => doc.removeEventListener("click", settingsOutsideClick, true));
 
   let wrapperKeydownHandler = (e) => {
-    if (recordingShortcut) {
+    if (recordingShortcut || e.isComposing || e.keyCode === 229) {
       return; // 设置面板正在录制，交给录制监听器处理
     }
     const zoomCommand = zbZoom.command(e);
@@ -4687,11 +4795,28 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
       activateTab(tabs[idx].id);
       return;
     }
-    if (e.key === "Escape" && themeMenu?.style.display === "flex") {
-      e.preventDefault(); themeMenu.style.display = "none"; return;
-    }
-    if (e.key === "Escape" && isPdfOpen()) {
-      closePdfViewer(true);
+    if (e.key === "Escape") {
+      if (themeMenu?.style.display === "flex") {
+        themeMenu.style.display = "none";
+        btnTheme.focus();
+      } else if (settingsPanel?.style.display === "flex") {
+        closeSettingsPanel();
+        btnSettings.focus();
+      } else if (saveModal.style.display === "flex") {
+        saveCancelBtn.click();
+      } else if (cookieModal.style.display === "flex") {
+        cookieCloseBtn.click();
+        btnCookie.focus();
+      } else if (!editor.hidden) {
+        closeSiteEditor(true);
+      } else if (e.target === urlInput) {
+        urlInput.value = currentTab()?.homeOpen ? "" : getCleanCurrentUrl();
+        urlInput.select();
+      } else if (isPdfOpen()) {
+        closePdfViewer(true);
+      } else return;
+      e.preventDefault();
+      e.stopPropagation();
       return;
     }
     if (e.key === "F5") {
@@ -4840,8 +4965,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   wrapper.appendChild(tabBar);
   wrapper.appendChild(toolbar);
-  wrapper.appendChild(actionBar);
-  wrapper.appendChild(bookmarksBar);
+  wrapper.appendChild(tools);
   wrapper.appendChild(progressTrack);
   wrapper.appendChild(viewport);
   wrapper.appendChild(resizeBar);
@@ -4912,6 +5036,10 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   addTab("about:blank", { reuseBrowser: browser, showHome: true, title: "主页" });
 
   function dispose() {
+    if (wrapper._zbDisposed) return;
+    clearTimeout(toastTimer);
+    clearTimeout(progressFade);
+    if (saveModal.style.display === "flex") saveCancelBtn.click();
     // Dock hosts may be replaced during Zotero pane reloads.  Remove the
     // window-level listeners we own; the host can then be detached safely and
     // BrowserHub.prune() will drop this instance on its next pass.
@@ -4948,23 +5076,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
         if (!b) {
           continue;
         }
-        if (wrapper._zbPopupHandler) {
-          b.removeEventListener("DOMPopupBlocked", wrapper._zbPopupHandler, true);
-        }
-        if (b.messageManager) {
-          if (b._zbLegacyFrameMessageListener) {
-            b.messageManager.removeMessageListener("zb-navigate", b._zbLegacyFrameMessageListener);
-          }
-          if (b._zbLegacyFrameSelectionListener) {
-            b.messageManager.removeMessageListener("zb-selection", b._zbLegacyFrameSelectionListener);
-          }
-          if (b._zbLegacyPageZoomListener) {
-            b.messageManager.removeMessageListener("zb-page-zoom", b._zbLegacyPageZoomListener);
-          }
-          if (b._zbLegacyFrameZoomListener) {
-            b.messageManager.removeMessageListener("zb-pdf-zoomstate", b._zbLegacyFrameZoomListener);
-          }
-        }
+        detachBrowserEngine(b);
       }
     } catch (e) {}
     for (let callback of disposeCallbacks.splice(0)) {
@@ -4983,6 +5095,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
 
   let instance = {
     scope,
+    dispose,
     ownerDocument: doc,
     get browser() {
       return browser;
@@ -5019,9 +5132,7 @@ function zbBuildSidebarBrowser(doc, body, options = {}) {
   applyHeight(currentSidebarHeight);
   ensureThemeStyles();
   applyTheme(getThemeName());
-  renderHomeSites();
   renderBookmarks();
   updateToolbarsVisibility();
-  showWelcome();
   return instance;
 }

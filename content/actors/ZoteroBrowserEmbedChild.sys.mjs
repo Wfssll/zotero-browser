@@ -1,4 +1,5 @@
 import { zbZoom } from "../zoom.sys.mjs";
+import { getMarkdownURL } from "../markdown/file-type.sys.mjs";
 
 // 验证页出现次数（按 browsingContext 计）：识别 Cloudflare 自身反复
 // 重载验证页的「循环验证」，供父进程给出更强的引导提示。
@@ -325,7 +326,7 @@ export class ZoteroBrowserEmbedChild extends JSWindowActorChild {
       event.shiftKey || opensOutsideCurrent;
     let isPdf = this._isPdfUrl(href);
     // Let Gecko keep native referrers, user activation and navigation state.
-    if (!isPdf && !newTab) return;
+    if (!isPdf && !newTab && !getMarkdownURL(href)) return;
 
     event.preventDefault();
     event.stopImmediatePropagation();

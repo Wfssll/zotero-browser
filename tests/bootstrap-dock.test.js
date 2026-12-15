@@ -205,3 +205,32 @@ test("a reader dock can collapse without changing the main window preference", (
   assert.equal(state.root.style.display, "flex");
   assert.deepEqual(writes, []);
 });
+
+test("dragging batches moves per frame and persists only the final pointer position", () => {
+  const frames = new Map(), widths = [], handlers = {};
+  const win = {
+    addEventListener(name, fn) { handlers[name] = fn; },
+    requestAnimationFrame(fn) { frames.set(1, fn); return 1; },
+    cancelAnimationFrame(id) { frames.delete(id); }
+  };
+  const state = {
+    width: 430, window: win, doc: { documentElement: { style: {} } },
+    root: { style: {} }, splitter: { style: {}, addEventListener: win.addEventListener }
+  };
+  const ctx = vm.createContext({ zbDockClampWidth: loadClamp(), zbDockSaveWidth: width => widths.push(width) });
+  vm.runInContext(extractFunction("zbDockApplyWidth") + "\n" + extractFunction("zbDockInstallResize"), ctx);
+  ctx.zbDockInstallResize(state);
+  const pointer = screenX => ({ screenX, button: 0, preventDefault() {}, stopPropagation() {} });
+  handlers.mousedown(pointer(900));
+  handlers.mousemove(pointer(860));
+  handlers.mousemove(pointer(810));
+  assert.equal(state.width, 430);
+  assert.equal(frames.size, 1);
+  frames.get(1)();
+  assert.equal(state.root.style.width, "520px");
+  handlers.mousemove(pointer(790));
+  handlers.mouseup(pointer(780));
+  assert.equal(frames.size, 0);
+  assert.equal(state.root.style.flexBasis, "550px");
+  assert.deepEqual(widths, [550]);
+});

@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.0.17 — Responsive browser dock
+
+- Adapt navigation, page actions, bookmarks, home links and settings to the actual dock width. Respect reduced motion.
+- Open DOI and arXiv identifiers, copy page links, edit quick links in place and undo removals.
+- Reuse tab controls, restore up to ten closed web addresses per window and coalesce resize events.
+- Search save destinations by collection path, prevent double saves and release listeners on disposal.
+
+## 0.0.15 — Markdown reader tabs
+
+- Open Markdown in a native Zotero tab and reuse the tab when opening the same document again.
+- Move layout controls into Reading Settings and replace the macOS dropdowns with a searchable save location list.
+
+## 0.0.13 — Markdown reading layout and save destination
+
+- Adjust Markdown font size, line spacing, and text width. Reading settings persist across previews.
+- Choose a writable library and collection when saving Markdown, including attachments with local images.
+
+## 0.0.12 — Local Markdown images
+
+- Render relative image references from the Markdown document folder, including nested image directories.
+- Save Markdown and its referenced local images as one Zotero attachment, or locate missing images for an existing attachment.
+
+## 0.0.11 — CSTCloud attachment uploads
+
+- Use fresh authenticated CSTCloud request URLs for ZIP transfers and attachment metadata uploads. Preserve Zotero’s normal attachment conflict and sync-state handling.
+
+## 0.0.10 — CSTCloud metadata reads
+
+- Use a fresh request URL for authenticated CSTCloud attachment metadata reads to recover from stale 401 responses. Attachment archives and writes retain their existing URLs.
+
+## 0.0.9 — WebDAV and Google Drive attachment sync
+
+- Keep configured WebDAV as the primary attachment store and mirror personal-library attachments to Google Drive. Restore matching Drive copies when WebDAV has no usable file.
+- Serialize Digest-authenticated WebDAV transfers and refresh the challenge once on a 401, including CSTCloud.
+- Show both destinations, the Drive copy count, and a Sync Now button in the redesigned Google Drive settings.
+
+## 0.0.5 — Markdown icon and white preview
+
+- Identify Markdown files in the Zotero library by extension or Markdown MIME type and mark them with an MD icon.
+- Use a white background for the Markdown reading and source views.
+
+## 0.0.4 — Markdown preview and macOS Preview
+
+- Open local Markdown, raw Markdown URLs, and Markdown attachments in Zotero. Render tables and LaTeX formulas offline, view the source, and save the original Markdown file.
+- Use the Zotero library context menu to open a PDF in macOS Preview independently of the default PDF reader.
+
 ## 0.0.3 — Zotero 10 support and a browser for each window
 
 - Extend installation from Zotero 9.0.* to 10.0.*, including Zotero 10.0.6. The plugin ID and the Zotero 9 minimum stay the same.

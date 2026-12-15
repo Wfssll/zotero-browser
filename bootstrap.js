@@ -6,6 +6,7 @@
 
 var chromeHandle;
 var pluginRootURI;
+var zbUIRoot = "chrome://zotero-browser/content/";
 var pluginID;
 var sectionRegistered = false;
 var resourceRegistered = false;
@@ -17,6 +18,9 @@ var zbCitationService = null;
 var zbCiteSectionRegistered = false;
 var zbCitePopups = new Map();
 var zbBackgroundService = null;
+var zbDocuments = null;
+var zbMarkdownIcons = null;
+var zbGoogleDriveSync = null;
 
 // The dock is owned by a Zotero main-window document.  Keep its lifecycle
 // state outside the ItemPane section: ItemPane sections are intentionally
@@ -738,6 +742,8 @@ async function startup({ id, version, resourceURI, rootURI }, reason) {
     rootURI = resourceURI ? resourceURI.spec : "";
   }
   pluginRootURI = rootURI;
+  // Version the UI chrome URLs so hot upgrades also refresh the dock and Markdown styles.
+  const markdownChrome = "zotero-browser-markdown-" + version.toLowerCase().replace(/[^a-z0-9-]/g, "-");
 
   try {
     var aomStartup = Components.classes[
@@ -746,6 +752,7 @@ async function startup({ id, version, resourceURI, rootURI }, reason) {
     var manifestURI = Services.io.newURI(rootURI + "manifest.json");
     chromeHandle = aomStartup.registerChrome(manifestURI, [
       ["content", "zotero-browser", rootURI + "content/"],
+      ["content", markdownChrome, rootURI + "content/"],
       ["locale", "zotero-browser", "en-US", rootURI + "locale/en-US/"],
       ["locale", "zotero-browser", "zh-CN", rootURI + "locale/zh-CN/"],
     ]);
@@ -753,8 +760,40 @@ async function startup({ id, version, resourceURI, rootURI }, reason) {
     dump("[Zotero Browser] registerChrome error: " + e + "\n");
   }
 
+  zbUIRoot = "chrome://" + markdownChrome + "/content/";
   registerResourceSubstitution();
+  try {
+    const { createGoogleDriveSync, PANE_ID } = ChromeUtils.importESModule("resource://zotero-browser/content/google-drive/sync.sys.mjs");
+    zbGoogleDriveSync = createGoogleDriveSync(Zotero, Services);
+    await Zotero.PreferencePanes.register({
+      id: PANE_ID,
+      pluginID,
+      label: Zotero.locale.startsWith("zh") ? "Google Drive 同步" : "Google Drive Sync",
+      image: "chrome://zotero-browser/content/google-drive/drive.svg",
+      src: "chrome://zotero-browser/content/google-drive/preferences.xhtml",
+      scripts: ["chrome://zotero-browser/content/google-drive/preferences.js"],
+      stylesheets: ["chrome://zotero-browser/content/google-drive/preferences.css"],
+    });
+  } catch (error) {
+    zbGoogleDriveSync?.stop();
+    zbGoogleDriveSync = null;
+    Zotero.logError(error);
+  }
   loadSidebarScript();
+  try {
+    const markdownRoot = zbUIRoot;
+    const { createDocumentActions } = ChromeUtils.importESModule(markdownRoot + "attachment-viewers.sys.mjs");
+    zbDocuments = createDocumentActions(Zotero, pluginID, markdownRoot);
+    zbDocuments.register();
+  } catch (error) {
+    Zotero.logError(error);
+  }
+  try {
+    const { createMarkdownLibraryIcons } = ChromeUtils.importESModule("resource://zotero-browser/content/markdown/library-icons.sys.mjs");
+    zbMarkdownIcons = createMarkdownLibraryIcons(Zotero);
+  } catch (error) {
+    Zotero.logError(error);
+  }
   if (zbVocabularyService) zbVocabularyService.registerReader(pluginID);
 
   try {
@@ -1273,7 +1312,7 @@ function loadSidebarScript() {
     return true;
   }
   let urls = [
-    "chrome://zotero-browser/content/sidebar-browser.js"
+    zbUIRoot + "sidebar-browser.js"
   ];
   if (pluginRootURI) {
     urls.push(pluginRootURI + "content/sidebar-browser.js");
@@ -1324,10 +1363,13 @@ async function onMainWindowLoad({ window }, reason) {
 }
 
 async function onMainWindowUnload({ window }, reason) {
+  zbDocuments?.detachWindow(window);
   removeFromWindow(window);
 }
 
 function shutdown({ id, version, resourceURI, rootURI }, reason) {
+  zbGoogleDriveSync?.stop();
+  zbGoogleDriveSync = null;
   if (reason === APP_SHUTDOWN) {
     return;
   }
@@ -1346,6 +1388,10 @@ function shutdown({ id, version, resourceURI, rootURI }, reason) {
   }
 
   unregisterEmbedActor();
+  zbDocuments?.unregister();
+  zbDocuments = null;
+  zbMarkdownIcons?.unregister();
+  zbMarkdownIcons = null;
   unregisterResourceSubstitution();
   unregisterReaderToolbarButton();
   unregisterReaderTabObserver();
@@ -1877,10 +1923,12 @@ function zbDockApplyWidth(state, width, persist) {
   if (!state) {
     return;
   }
-  state.width = zbDockClampWidth(width, state.window);
-  if (!state.collapsed) {
-    zbDockSetCollapsed(state, false, false);
+  const next = zbDockClampWidth(width, state.window);
+  if (!state.collapsed && state.width !== next) {
+    const style = state.root.style;
+    style.width = style.minWidth = style.maxWidth = style.flexBasis = next + "px";
   }
+  state.width = next;
   if (persist && !state.ownLayout) {
     zbDockSaveWidth(state.width);
   }
@@ -1918,13 +1966,21 @@ function zbDockInstallResize(state) {
     event.preventDefault();
     let x = event.screenX || event.clientX;
     // The dock is on the right, so dragging left grows it.
-    zbDockApplyWidth(state, state.resizeStartWidth - (x - state.resizeStartX), false);
+    state.pendingWidth = state.resizeStartWidth - (x - state.resizeStartX);
+    if (state.resizeFrame == null) {
+      state.resizeFrame = win.requestAnimationFrame(() => {
+        state.resizeFrame = null;
+        if (state.resizing) zbDockApplyWidth(state, state.pendingWidth, false);
+      });
+    }
   };
   let onMouseUp = (event) => {
     if (!state.resizing) {
       return;
     }
     state.resizing = false;
+    if (state.resizeFrame != null) win.cancelAnimationFrame(state.resizeFrame);
+    state.resizeFrame = null;
     let x = event.screenX || event.clientX;
     zbDockApplyWidth(state, state.resizeStartWidth - (x - state.resizeStartX), true);
     state.splitter.style.background = "var(--material-background, #e5e7eb)";
@@ -2255,6 +2311,7 @@ function zbDockRemoveForWindow(win) {
       win.removeEventListener("unload", state.unloadHandler);
     }
   } catch (e) {}
+  if (state.resizeFrame != null) win.cancelAnimationFrame(state.resizeFrame);
   if (state.resizeHandlers) {
     try { state.splitter.removeEventListener("mousedown", state.resizeHandlers.onMouseDown, true); } catch (e) {}
     try { win.removeEventListener("mousemove", state.resizeHandlers.onMouseMove, true); } catch (e) {}
@@ -2374,6 +2431,7 @@ function addToWindow(win) {
   if (!doc) return;
 
   installPopupRouter(win);
+  zbMarkdownIcons?.attach(win);
 
   if (!doc.querySelector('link[href="zotero-browser.ftl"]')) {
     try {
@@ -2398,6 +2456,13 @@ function addToWindow(win) {
     menuitem.addEventListener("command", function () {
       toggleRightBrowser(win);
     });
+    toolsPopup.appendChild(menuitem);
+  }
+  if (toolsPopup && zbDocuments && !doc.getElementById("zotero-browser-open-markdown")) {
+    const menuitem = doc.createXULElement("menuitem");
+    menuitem.id = "zotero-browser-open-markdown";
+    menuitem.setAttribute("label", Zotero.locale.startsWith("zh") ? "打开 Markdown…" : "Open Markdown…");
+    menuitem.addEventListener("command", () => zbDocuments?.openLocal(win));
     toolsPopup.appendChild(menuitem);
   }
 
@@ -2459,9 +2524,11 @@ function removeFromWindow(win) {
   if (!doc) return;
 
   uninstallPopupRouter(win);
+  zbMarkdownIcons?.detach(win);
 
   let menuitem = doc.getElementById("zotero-browser-menu-item");
   if (menuitem) menuitem.remove();
+  doc.getElementById("zotero-browser-open-markdown")?.remove();
 
 
   let btn = doc.getElementById("zotero-browser-toolbar-btn");
@@ -2470,6 +2537,7 @@ function removeFromWindow(win) {
   doc.getElementById("zotero-browser-copy-pdf-toolbar-btn")?.remove();
   doc.getElementById("zotero-browser-toolbar-style")?.remove();
   doc.getElementById("zb-home-styles")?.remove();
+  doc.getElementById("zb-dock-styles")?.remove();
   zbDisposeCitePopup(win);
 
   zbDockRemoveForWindow(win);
